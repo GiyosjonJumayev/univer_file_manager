@@ -1,0 +1,75 @@
+<%- include('../partials/head', { title: __('Muddatlar') }) %>
+<%
+  const tab = (v, label) => `<a href="${h.qs(query, { v, page: null })}" class="${view === v ? 'on' : ''}">${label} <span class="n">${counts[v]}</span></a>`;
+  const stateBadge = (d) => {
+    if (d.mine && !role.supervisor) return d.mine.done ? ['good', __('Bajarilgan')] : d.daysLeft < 0 ? ['bad', __('Kechikdi')] : ['warn', __('Bajarilmagan')];
+    if (d.state === 'done') return ['good', __('Hamma bajargan')];
+    return d.daysLeft < 0 ? ['bad', __('Muddat o‘tgan')] : d.daysLeft <= 3 ? ['warn', __('Yaqinlashmoqda')] : ['info', __('Faol')];
+  };
+  const days = (n) => n > 1 ? __('{n} kun qoldi', { n }) : n === 1 ? __('ertaga') : n === 0 ? __('bugun') : __('{n} kun kechikdi', { n: -n });
+  const mon = (s) => __(['', 'yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'][Number(String(s).slice(5, 7))]);
+%>
+<div class="page-head">
+  <div><h1><%= __('Muddatlar') %></h1>
+    <p class="sub"><%= __('Sillabus, fan dasturi, ish reja va kalendar rejalar uchun topshirish muddatlari. Kim bajarganini tizim o‘zi tekshiradi va bajarmaganlarga eslatma yuboradi.') %></p></div>
+  <% if (canCreate) { %><div class="actions"><a class="btn btn-primary" href="/muddatlar/yangi"><%- h.icon('plus', 16) %> <%= __('Muddat belgilash') %></a></div><% } %>
+</div>
+
+<nav class="tabs">
+  <%- tab('faol', __('Faol')) %>
+  <% if (own) { %><%- tab('mening', __('Men bajarishim kerak')) %><% } %>
+  <%- tab('otgan', __('O‘tgan')) %>
+</nav>
+
+<div class="panel">
+  <form class="filterbar" method="get" action="/muddatlar">
+    <input type="hidden" name="v" value="<%= view %>">
+    <label class="fsel"><span><%= __('O‘quv yili') %></span>
+      <select class="input select" name="y" data-autosubmit><% years.forEach((y) => { %><option value="<%= y.id %>" <%= y.id === yearId ? 'selected' : '' %>><%= y.name %></option><% }) %></select></label>
+    <% if (departments.length > 1) { %>
+    <label class="fsel"><span><%= __('Kafedra') %></span>
+      <select class="input select" name="dept" data-autosubmit><option value=""><%= __('Barcha kafedralar') %></option>
+        <% departments.forEach((x) => { %><option value="<%= x.id %>" <%= x.id === deptFilter ? 'selected' : '' %>><%= x.short_name || x.name %></option><% }) %></select></label>
+    <% } %>
+    <noscript><button class="btn btn-sm" type="submit"><%= __('Ko‘rsatish') %></button></noscript>
+  </form>
+
+  <% if (!list.length) { %>
+    <div class="empty"><%- h.icon('alarm', 30, 'ic') %>
+      <h3><%= view === 'mening' ? __('Bajarilmagan muddatlar yo‘q') : __('Hozircha muddat belgilanmagan') %></h3>
+      <% if (canCreate && view !== 'mening') { %><p><%= __('Masalan: «Sillabuslarni 15-sentabrgacha yuklash» — tizim kim yuklamaganini o‘zi ko‘rsatadi.') %></p>
+      <a class="btn btn-primary mt" href="/muddatlar/yangi"><%- h.icon('plus', 16) %> <%= __('Muddat belgilash') %></a><% } %>
+    </div>
+  <% } else { %>
+  <ul class="dl-list">
+    <% list.forEach((d) => { const [tone, label] = stateBadge(d); %>
+    <li class="dl-item st-<%= d.state %>">
+      <a class="dl-date tone-<%= d.summary.pending === 0 && d.summary.applicable ? 'good' : d.daysLeft < 0 ? 'bad' : d.daysLeft <= 3 ? 'warn' : 'info' %>" href="/muddatlar/<%= d.id %>">
+        <b><%= String(d.due_date).slice(8, 10) %></b><span><%= mon(d.due_date) %></span>
+      </a>
+      <div class="dl-main">
+        <a class="dl-title" href="/muddatlar/<%= d.id %>"><%= d.title %></a>
+        <div class="dl-meta">
+          <span class="chip-static"><%= C.DEADLINE_KINDS[d.kind] %></span>
+          <span class="chip-static"><%- h.icon('layers', 12) %> <%= d.department_short || d.department_name || __('Barcha kafedralar') %></span>
+          <% if (d.semester) { %><span class="chip-static"><%= C.SEMESTERS[d.semester] %></span><% } %>
+          <% if (['sillabus', 'fan_dasturi'].includes(d.kind)) { %><span class="chip-static"><%- h.icon('globe', 12) %> <%= d.langs.map((l) => C.DOC_LANG_SHORT[l]).join(' · ') %></span><% } %>
+          <span class="muted small"><%= h.fmtDate(d.due_date) %> · <%= days(d.daysLeft) %></span>
+        </div>
+        <% if (d.mine && !d.mine.done && d.mine.missing.length && d.kind !== 'boshqa') { %>
+        <div class="dl-mine small"><%- h.icon('clock', 13) %> <%= ['sillabus', 'fan_dasturi'].includes(d.kind) ? __('Sizda yetishmaydi: {n} ta fan', { n: d.mine.missing.length }) : d.kind === 'kalendar_reja' ? __('Tuzilmagan kalendar rejalar: {n} ta', { n: d.mine.missing.length }) : __('Ish reja hali yuborilmagan') %></div>
+        <% } %>
+      </div>
+      <% if (role.supervisor) { %>
+      <div class="dl-progress" title="<%= __('{0} / {1} bajarildi', { 0: d.summary.done, 1: d.summary.applicable }) %>">
+        <div class="dl-num"><b><%= d.summary.done %></b> / <%= d.summary.applicable %></div>
+        <div class="bar <%= d.summary.pct === 100 ? 'good' : d.daysLeft < 0 ? 'bad' : 'warn' %>"><i style="width:<%= d.summary.pct %>%"></i></div>
+      </div>
+      <% } %>
+      <span class="badge <%= tone %>"><%= label %></span>
+    </li>
+    <% }) %>
+  </ul>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

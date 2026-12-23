@@ -2,7 +2,7 @@
 <div class="page-head">
   <div>
     <h1><%= __('{0} o‘quv yili', { 0: year.name }) %></h1>
-    <p class="sub"><%= user.full_name %><%= user.department_name ? ', ' + user.department_name : '' %>.<%= year.is_closed ? ' O‘quv yili yakunlangan: ma’lumotlar faqat ko‘rish uchun ochiq.' : '' %></p>
+    <p class="sub"><%= user.full_name %><%= user.department_name ? ', ' + user.department_name : '' %>.<%= year.is_closed ? ' ' + __('O‘quv yili yakunlangan: ma’lumotlar faqat ko‘rish uchun ochiq.') : '' %></p>
   </div>
   <% if (role.own) { %>
   <div class="actions">
@@ -15,6 +15,22 @@
 
 <% if (dept && dept.pendingUsers.length) { %>
 <div class="callout warn mb"><%- h.icon('userplus', 18) %><div><b><%= __('{0} ta ro‘yxatdan o‘tish arizasi', { 0: dept.pendingUsers.length }) %></b> <%= __('tasdiqlashni kutmoqda: {0}{1}.', { 0: dept.pendingUsers.slice(0, 3).map((u) => u.full_name).join(', '), 1: dept.pendingUsers.length > 3 ? '…' : '' }) %> <a href="/boshqaruv/foydalanuvchilar?status=pending"><%= __('Ko‘rib chiqish') %></a></div></div>
+<% } %>
+
+<% if (deadlines.length) { const days = (n) => n > 1 ? __('{n} kun qoldi', { n }) : n === 1 ? __('ertaga') : n === 0 ? __('bugun') : __('{n} kun kechikdi', { n: -n }); %>
+<div class="panel mb">
+  <div class="panel-head"><h2><%- h.icon('alarm', 18) %> <%= __('Yaqin muddatlar') %></h2><a class="btn btn-sm btn-ghost" href="/muddatlar"><%= __('Barchasi') %><%= deadlinesMore ? ' (+' + deadlinesMore + ')' : '' %></a></div>
+  <ul class="dl-list compact">
+    <% deadlines.forEach((x) => { const late = x.daysLeft < 0; const tone = x.summary ? (x.summary.pending === 0 ? 'good' : late ? 'bad' : x.daysLeft <= 3 ? 'warn' : 'info') : (x.mine.done ? 'good' : late ? 'bad' : x.daysLeft <= 3 ? 'warn' : 'info'); %>
+    <li class="dl-item">
+      <a class="dl-date tone-<%= tone %>" href="/muddatlar/<%= x.d.id %>"><b><%= String(x.d.due_date).slice(8, 10) %></b><span><%= __(['', 'yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'][Number(String(x.d.due_date).slice(5, 7))]) %></span></a>
+      <div class="dl-main"><a class="dl-title" href="/muddatlar/<%= x.d.id %>"><%= x.d.title %></a>
+        <div class="dl-meta"><span class="muted small"><%= days(x.daysLeft) %></span><% if (x.mine) { %> · <span class="small <%= x.mine.done ? 'tone-good' : 'tone-bad' %>"><%= x.mine.done ? __('siz bajargansiz') : __('siz bajarmagansiz') %></span><% } %></div></div>
+      <% if (x.summary) { %><div class="dl-progress"><div class="dl-num"><b><%= x.summary.done %></b> / <%= x.summary.applicable %></div><div class="bar <%= x.summary.pct === 100 ? 'good' : late ? 'bad' : 'warn' %>"><i style="width:<%= x.summary.pct %>%"></i></div></div><% } %>
+    </li>
+    <% }) %>
+  </ul>
+</div>
 <% } %>
 
 <% if (me && steps && stepsDone < steps.length && !year.is_closed) { %>

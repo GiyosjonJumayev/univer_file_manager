@@ -28,6 +28,7 @@
       <div class="form-actions"><button class="btn btn-primary" type="submit"><%= __('Saqlash') %></button></div>
     </form>
   </div>
+  <div>
   <div class="panel">
     <div class="profile-head">
       <span class="avatar lg"><%= h.initials(user.full_name) %></span>
@@ -40,6 +41,8 @@
       </dl>
       <% if (role.own) { %><a class="btn btn-soft mt" href="/mening-ishlarim"><%- h.icon('archive', 16) %> <%= __('Mening ishlarim') %></a><% } %>
     </div>
+  </div>
+  <%- include('_telegram', { tg }) %>
   </div>
 </div>
 <%- include('../partials/foot') %>

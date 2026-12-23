@@ -28,6 +28,10 @@ Har bir ishga fayl biriktiriladi va u **Elektron kutubxona** sahifasida kafedrad
 
 ## Asosiy imkoniyatlar
 
+- **Bildirishnomalar** — yuqori paneldagi 🔔 qo‘ng‘iroqcha: ish reja yuborilganda (mudirga), tasdiqlanganda yoki qaytarilganda (o‘qituvchiga), ish tekshirilganda, yangi ro‘yxatdan o‘tish arizasi kelganda, muddat yaqinlashganda. Har bir xabar foydalanuvchining o‘z tilida (o‘zbek, rus, ingliz) ko‘rsatiladi.
+- **Telegram bot** — xuddi shu bildirishnomalar Telegram’ga ham keladi. Foydalanuvchi Profil → «Telegram’ni ulash» tugmasini bosadi, bot ochiladi, «Start» — tamom (bir martalik havola, 15 daqiqa amal qiladi). Botda `/holat` — o‘z muddatlari va vazifalari, `/stop` — uzish. Bot *long polling* bilan ishlaydi: server ichki tarmoqda bo‘lsa ham, tashqi HTTPS manzil kerak emas — faqat internetga (api.telegram.org) chiqish bo‘lsa yetarli.
+- **Muddatlar** — mudir (o‘z kafedrasi uchun) yoki administrator (barcha kafedralar uchun) muddat belgilaydi: sillabus yoki fan dasturi yuklash (qaysi tillarda talab qilinishi bilan), shaxsiy ish rejani yuborish, kalendar rejalarni tuzish yoki erkin topshiriq. **Kim bajarganini tizim o‘zi tekshiradi** (masalan, o‘qituvchining har bir fani uchun kerakli tildagi sillabus bormi), bajarmaganlarga belgilangan kunlarda (7, 3, 1 kun oldin, muddat kuni, ertasi) tizimda va Telegram’da eslatadi. Mudir bir tugma bilan qo‘shimcha eslatma yuborishi mumkin (soatiga bir marta). Bosh sahifada «Yaqin muddatlar», menyuda bajarilmaganlar soni.
+- **Zaxira nusxa** (Boshqaruv → Zaxira nusxalar) — har kuni avtomatik (standart: 02:30), oxirgi 14 tasi saqlanadi; istalgan vaqtda «Hozir zaxiralash». Bitta ZIP faylda ma’lumotlar bazasi va barcha yuklangan fayllar. `pg_dump` kerak emas — Windows serverda ham ishlaydi. Tiklash: bitta tranzaksiyada (xato bo‘lsa hech narsa o‘zgarmaydi), oldin joriy holatning nusxasi avtomatik olinadi, parol qayta so‘raladi va «TIKLASH» so‘zi bilan tasdiqlanadi. Boshqa serverdan olingan nusxani yuklab, undan tiklash ham mumkin (ko‘chirish uchun qulay). Avtomatik zaxira muvaffaqiyatsiz bo‘lsa, administratorlarga xabar boradi.
 - **3 tilli interfeys — o‘zbek, rus, ingliz.** Yuqori paneldagi 🌐 tugmasi orqali almashtiriladi; tanlov foydalanuvchi profilida saqlanadi (keyingi kirishda ham shu til), kirmagan foydalanuvchi uchun brauzer tili hisobga olinadi. Tarjimalar `src/i18n/ru.json` va `src/i18n/en.json` da — kalit o‘zbekcha matnning o‘zi, tarjimasi bo‘lmagan joyda o‘zbekcha chiqadi. Rasmiy PDF hujjatlar (ish reja, kalendar reja, yakuniy hisobot) belgilangan shakl bo‘yicha o‘zbek tilida qoladi.
 - **Hujjatlarning 3 tildagi varianti**: sillabus, fan dasturi va kafedra hujjatlari o‘zbek, rus va ingliz tilida alohida yuklanadi. Har bir til varianti har o‘quv yili uchun **bir marta** yuklanadi (bazada `UNIQUE` cheklov bilan kafolatlangan); xato bo‘lsa, mudir o‘chiradi va to‘g‘risi qayta yuklanadi. Oldingi yillar hujjatlari tarix jadvalida saqlanadi.
 - **Kafedra hujjatlari** (yangi bo‘lim): har bir kafedra o‘z hujjatlarini alohida kiritadi — nizom, ish reja, majlis bayonnomalari, hisobotlar, o‘quv rejalar, buyruqlar, akkreditatsiya, malaka oshirish, amaliyot va boshqalar. Boshqa kafedra hujjatlarini faqat administrator va o‘quv bo‘limi ko‘radi.
@@ -142,3 +146,24 @@ public/                   CSS, JS, shriftlar, rasmlar (universitet fotosurati)
 scripts/                  migrate, seed, create-admin, init-env
 test/                     avtomatik testlar
 ```
+
+
+## Telegram botni sozlash
+
+1. Telegram’da [@BotFather](https://t.me/BotFather) → `/newbot` → bot nomi va foydalanuvchi nomini kiriting (masalan, `dtpi_kutubxona_bot`). BotFather token beradi.
+2. `.env` fayliga qo‘shing:
+   ```
+   TELEGRAM_BOT_TOKEN=123456789:AA...
+   APP_URL=http://192.168.1.10:3000
+   ```
+   `APP_URL` — xodimlar tizimni ochadigan manzil (xabarlardagi «Tizimda ochish» havolasi uchun).
+3. Serverni qayta ishga tushiring. Konsolda `Telegram bot ishga tushdi: @...` chiqadi; holatini Boshqaruv → Zaxira nusxalar sahifasidagi «Telegram bot» blokida ko‘rasiz.
+4. Har bir xodim o‘zi ulaydi: Profil → «Telegram’ni ulash».
+
+Token — maxfiy kalit: uni hech kimga bermang va GitHub’ga yuklamang (`.env` fayli `.gitignore` da).
+
+## Zaxira nusxalar haqida
+
+- Saqlash joyi: `BACKUP_DIR` (standart: `data/backups`). Ishonchlilik uchun boshqa diskni yoki tarmoq papkasini ko‘rsating va nusxalarni vaqti-vaqti bilan serverdan tashqariga ko‘chirib turing.
+- Nusxada barcha foydalanuvchilar ma’lumotlari (parol xeshlari ham) bor — begonalarga bermang.
+- Boshqa serverga ko‘chirish: yangi serverda tizimni o‘rnating → administrator bilan kiring → Zaxira nusxalar → faylni yuklang → «Tiklash».

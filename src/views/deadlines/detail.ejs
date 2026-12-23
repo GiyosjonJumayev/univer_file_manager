@@ -1,0 +1,120 @@
+<%- include('../partials/head', { title: d.title }) %>
+<%
+  const days = (n) => n > 1 ? __('{n} kun qoldi', { n }) : n === 1 ? __('ertaga') : n === 0 ? __('bugun') : __('{n} kun kechikdi', { n: -n });
+  const docKind = ['sillabus', 'fan_dasturi'].includes(d.kind);
+  const actionHref = { sillabus: '/oquv/sillabuslar?v=mening', fan_dasturi: '/oquv/sillabuslar?v=mening', ish_reja: '/oquv/ish-reja', kalendar_reja: '/oquv/kalendar' }[d.kind];
+  const missingText = (x) => x.missing.map((m) => m.label + (m.langs && d.langs.length > 1 ? ' (' + m.langs.map((l) => C.DOC_LANG_SHORT[l]).join(', ') + ')' : ''));
+  const qsH = (v) => h.qs(query, { holat: v || null });
+%>
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="/muddatlar"><%= __('Muddatlar') %></a> / <%= C.DEADLINE_KINDS[d.kind] %></div>
+    <h1><%= d.title %></h1>
+    <div class="meta-chips">
+      <span class="chip-static"><%- h.icon('calendar', 13) %> <%= h.fmtDate(d.due_date) %> — <b><%= days(d.daysLeft) %></b></span>
+      <span class="chip-static"><%- h.icon('layers', 13) %> <%= d.department_name || __('Barcha kafedralar') %></span>
+      <span class="chip-static"><%= d.year_name %><%= d.semester ? ', ' + C.SEMESTERS[d.semester] : '' %></span>
+      <% if (docKind) { %><span class="chip-static"><%- h.icon('globe', 13) %> <%= d.langs.map((l) => C.DOC_LANGS[l]).join(', ') %></span><% } %>
+    </div>
+  </div>
+  <div class="actions">
+    <% if (canManage || (role.mudir && !d.department_id)) { %>
+      <% if (d.summary.pending) { %>
+      <form method="post" action="/muddatlar/<%= d.id %>/eslatma" class="inline" data-confirm="<%= __('Bajarmagan {n} nafar xodimga eslatma yuborilsinmi?', { n: d.summary.pending }) %>">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn" type="submit" <%= cooldown ? 'disabled' : '' %> title="<%= cooldown ? __('Qayta yuborish {n} daqiqadan keyin mumkin', { n: cooldown }) : '' %>"><%- h.icon('send', 16) %> <%= __('Eslatma yuborish') %></button>
+      </form>
+      <% } %>
+    <% } %>
+    <% if (canManage) { %>
+      <a class="btn btn-ghost" href="/muddatlar/<%= d.id %>/tahrir"><%- h.icon('edit', 16) %> <%= __('Tahrirlash') %></a>
+      <form method="post" action="/muddatlar/<%= d.id %>/ochirish" class="inline" data-confirm="<%= __('«{title}» muddati o‘chirilsinmi?', { title: d.title }) %>">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-ghost btn-danger" type="submit"><%- h.icon('trash', 16) %></button>
+      </form>
+    <% } %>
+  </div>
+</div>
+
+<% if (d.note) { %><div class="callout mb"><%- h.icon('clipboard', 16) %><div class="pre-line"><%= d.note %></div></div><% } %>
+
+<% if (d.mine) { const m = d.mine; %>
+<div class="panel mb mine-card <%= m.done ? 'ok' : d.daysLeft < 0 ? 'late' : 'todo' %>">
+  <div class="panel-body mine-body">
+    <span class="mine-ic"><%- h.icon(m.done ? 'check' : 'alarm', 22) %></span>
+    <div class="mine-text">
+      <b><%= m.done ? __('Siz bajargansiz') : d.daysLeft < 0 ? __('Muddat o‘tdi — siz hali bajarmagansiz') : __('Siz bajarishingiz kerak: {d}', { d: days(d.daysLeft) }) %></b>
+      <% if (!m.done && m.missing.length && d.kind !== 'boshqa') { %>
+        <div class="small muted"><%= docKind ? __('Hujjati yetishmaydigan fanlar:') : d.kind === 'kalendar_reja' ? __('Kalendar rejasi tuzilmagan fan va guruhlar:') : '' %></div>
+        <% if (d.kind !== 'ish_reja') { %><ul class="mine-missing"><% m.missing.forEach((x) => { %><li><a href="<%= x.href %>"><%= x.label %></a><% if (x.langs) { %> <% x.langs.forEach((l) => { %><span class="lang-pill"><%= C.DOC_LANG_SHORT[l] %></span><% }) %><% } %></li><% }) %></ul><% } %>
+      <% } else if (m.done && m.doneAt) { %><div class="small muted"><%= __('Belgilangan: {t}', { t: h.fmtDateTime(m.doneAt) }) %></div><% } %>
+    </div>
+    <div class="mine-act">
+      <% if (d.kind === 'boshqa' && !d.year_closed) { %>
+        <form method="post" action="/muddatlar/<%= d.id %>/belgilash"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="done" value="<%= m.done ? '0' : '1' %>">
+          <button class="btn <%= m.done ? 'btn-ghost' : 'btn-primary' %>" type="submit"><%- h.icon(m.done ? 'x' : 'check', 16) %> <%= m.done ? __('Belgini olib tashlash') : __('Bajarildi deb belgilash') %></button></form>
+      <% } else if (!m.done && actionHref) { %>
+        <a class="btn btn-primary" href="<%= actionHref %>"><%= __('Bajarishga o‘tish') %> <%- h.icon('arrow-right', 15) %></a>
+      <% } %>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<% if (full) { %>
+<div class="grid grid-main">
+  <div class="panel">
+    <div class="panel-head"><h2><%= __('Xodimlar bo‘yicha holat') %></h2>
+      <% if (departments.length > 1) { %>
+      <form method="get" class="inline"><select class="input select input-sm" name="dept" data-autosubmit aria-label="<%= __('Kafedra') %>"><option value=""><%= __('Barcha kafedralar') %></option>
+        <% departments.forEach((x) => { %><option value="<%= x.id %>" <%= x.id === deptFilter ? 'selected' : '' %>><%= x.short_name || x.name %></option><% }) %></select></form>
+      <% } %>
+    </div>
+    <nav class="tabs tabs-in">
+      <a href="<%= qsH('') %>" class="<%= holat ? '' : 'on' %>"><%= __('Barchasi') %> <span class="n"><%= d.summary.applicable %></span></a>
+      <a href="<%= qsH('bajarilmagan') %>" class="<%= holat === 'bajarilmagan' ? 'on' : '' %>"><%= __('Bajarmagan') %> <span class="n"><%= d.summary.pending %></span></a>
+      <a href="<%= qsH('bajarilgan') %>" class="<%= holat === 'bajarilgan' ? 'on' : '' %>"><%= __('Bajargan') %> <span class="n"><%= d.summary.done %></span></a>
+    </nav>
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th style="width:36px">№</th><th><%= __('F.I.Sh.') %></th><th><%= __('Holat') %></th><th><%= __('Tafsilot') %></th></tr></thead>
+      <tbody>
+      <% if (!rows.length) { %><tr><td colspan="4"><div class="empty small"><%= __('Hech kim yo‘q') %></div></td></tr><% } %>
+      <% rows.forEach((x, i) => { %>
+        <tr>
+          <td class="muted"><%= i + 1 %></td>
+          <td><a href="/oqituvchilar/<%= x.user.id %>"><%= x.user.full_name %></a><% if (!d.department_id) { %><div class="small muted"><%= x.user.department_short || x.user.department_name %></div><% } %></td>
+          <td><% if (x.done) { %><span class="badge good"><%= __('Bajargan') %></span><% } else { %><span class="badge <%= d.daysLeft < 0 ? 'bad' : 'warn' %>"><%= d.daysLeft < 0 ? __('Kechikdi') : __('Bajarmagan') %></span><% } %></td>
+          <td class="small">
+            <% if (d.kind === 'boshqa') { %><%= x.doneAt ? h.fmtDateTime(x.doneAt) : '—' %>
+            <% } else if (d.kind === 'ish_reja') { %><%= C.PLAN_STATUS[x.status] %>
+            <% } else if (x.done) { %><span class="muted"><%= __('{n} ta — hammasi joyida', { n: x.total }) %></span>
+            <% } else { %><b><%= x.missing.length %> / <%= x.total %></b> <span class="muted"><%= missingText(x).slice(0, 4).join('; ') %><%= x.missing.length > 4 ? ' …' : '' %></span><% } %>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="panel-head"><h3><%= __('Bajarilish') %></h3></div>
+      <div class="panel-body center">
+        <div class="ring-wrap lg"><%- h.ring(d.summary.pct, 112, 10) %><b><%= d.summary.pct %>%</b></div>
+        <p class="mt"><b><%= d.summary.done %></b> / <%= d.summary.applicable %> <%= __('xodim bajargan') %></p>
+        <% if (na.length) { %><p class="small muted mt"><%= __('Tegishli emas (fan yoki yuklama biriktirilmagan): {n} nafar', { n: na.length }) %></p><% } %>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3><%= __('Eslatmalar') %></h3></div>
+      <div class="panel-body small">
+        <p><%= d.remind_days.length ? __('Muddatdan {list} kun oldin avtomatik eslatiladi.', { list: d.remind_days.join(', ') }) : __('Avtomatik eslatma o‘chirilgan.') %></p>
+        <% if (d.last_manual_remind_at) { %><p class="muted"><%= __('Oxirgi qo‘lda eslatma: {t}', { t: h.fmtDateTime(d.last_manual_remind_at) }) %></p><% } %>
+        <p class="muted"><%= __('Belgilagan: {name}', { name: d.author_name || '—' }) %></p>
+      </div>
+    </div>
+  </div>
+</div>
+<% } %>
+<%- include('../partials/foot') %>

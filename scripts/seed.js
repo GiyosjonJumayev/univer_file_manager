@@ -269,6 +269,26 @@ async function main() {
     }
   }
 
+  // Muddatlar (joriy yil): sillabus — yaqinda, ish reja — o'tgan hafta, kalendar reja — kelasi oy, erkin topshiriq
+  const dl = require('../src/lib/deadlines');
+  const today = dl.todayStr();
+  const shift = (n) => { const t = new Date(`${today}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+  const dmud = await get("SELECT id, department_id FROM users WHERE username = 'jumayev'");
+  const adminId = (await get("SELECT id FROM users WHERE username = 'admin'")).id;
+  const deadlineRows = [
+    { kind: 'sillabus', title: 'Bahorgi semestr sillabuslarini yuklash (o‘zbek va rus tilida)', due: shift(5), sem: 2, langs: ['uz', 'ru'], dep: dmud.department_id, by: dmud.id },
+    { kind: 'ish_reja', title: '2026-2027 o‘quv yili shaxsiy ish rejalarini topshirish', due: shift(-3), sem: null, langs: ['uz'], dep: dmud.department_id, by: dmud.id },
+    { kind: 'kalendar_reja', title: 'Bahorgi semestr kalendar rejalarini tuzish', due: shift(24), sem: 2, langs: ['uz'], dep: null, by: adminId },
+    { kind: 'boshqa', title: 'Malaka oshirish sertifikatlarini kafedraga topshirish', due: shift(12), sem: null, langs: ['uz'], dep: dmud.department_id, by: dmud.id,
+      note: 'Sertifikat nusxasini (PDF) «Kafedra hujjatlari → Malaka oshirish» bo‘limiga yuklang va shu yerda «Bajarildi» deb belgilang.' },
+  ];
+  for (const x of deadlineRows) {
+    if (await get('SELECT id FROM deadlines WHERE title = ? AND year_id = ?', x.title, ids.y2)) continue;
+    await insert('deadlines', {
+      kind: x.kind, title: x.title, due_date: x.due, semester: x.sem, langs: x.langs, department_id: x.dep, year_id: ids.y2, created_by: x.by, note: x.note || '',
+    });
+  }
+
   console.log(`Demo ma'lumotlar tayyor. Loginlar: admin, jumayev (kafedra mudiri), rahimov, karimova, tursunov (o'qituvchi), oquv (o'quv bo'limi).`);
   console.log(`Parol: ${PWD}. "yangi.oqituvchi" — tasdiqlashni kutayotgan ro'yxatdan o'tish arizasi.`);
 }

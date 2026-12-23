@@ -7,6 +7,7 @@ const { all, get, run, insert, update } = require('../db');
 const repo = require('../lib/repo');
 const perms = require('../lib/perms');
 const sec = require('../lib/security');
+const notify = require('../lib/notify');
 const h = require('../lib/helpers');
 const { Form } = require('../lib/form');
 const { singleFile, removeStored, relPath, cleanName, absPath, discard } = require('../lib/upload');
@@ -237,6 +238,10 @@ r.post('/ish/:id/tekshiruv', wrap(async (req, res) => {
     review_status: decision, review_comment: String(req.body.comment || '').slice(0, 1000), reviewed_by: req.user.id, reviewed_at: now(),
   });
   await sec.log(req, 'work_review', `Ish ${decision === 'approved' ? 'tasdiqlandi' : 'qaytarildi'}: ${w.title}`);
+  const comment = String(req.body.comment || '').trim().slice(0, 300);
+  await notify.safeNotify(w.teacher_id, decision === 'approved'
+    ? { kind: 'work_approved', text: '«{title}» ishingiz tasdiqlandi.', vars: { title: w.title }, url: `/ish/${w.id}` }
+    : { kind: 'work_rejected', text: comment ? '«{title}» ishingiz qaytarildi. Izoh: {comment}' : '«{title}» ishingiz qaytarildi.', vars: { title: w.title, comment }, url: `/ish/${w.id}` });
   req.flash('success', decision === 'approved' ? 'Ish tasdiqlandi.' : 'Ish o‘qituvchiga qaytarildi.');
   res.redirect(safeNext(req.body.next, `/ish/${w.id}`));
 }));

@@ -11,7 +11,7 @@
   <title><%= typeof title !== 'undefined' ? title : __('Elektron kutubxona') %> — <%= settings.institute_short %></title>
   <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/static/fonts/onest-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/static/css/app.css?v=8">
+  <link rel="stylesheet" href="/static/css/app.css?v=9">
 </head>
 <body<% if (jsI18n) { %> data-i18n="<%= jsI18n %>"<% } %>>
 <a class="skip-link" href="#main"><%= __('Asosiy mazmunga o‘tish') %></a>
@@ -35,6 +35,7 @@
         <%- navLink('/ishlar/uslubiy', __('O‘quv-uslubiy ishlar'), null, p.startsWith('/ishlar/uslubiy') || sec === 'uslubiy', 'sec-uslubiy') %>
         <%- navLink('/ishlar/ilmiy', __('Ilmiy-tadqiqot'), null, p.startsWith('/ishlar/ilmiy') || sec === 'ilmiy', 'sec-ilmiy') %>
         <%- navLink('/ishlar/manaviy', __('Ma’naviy-ma’rifiy'), null, p.startsWith('/ishlar/manaviy') || sec === 'manaviy', 'sec-manaviy') %>
+        <a href="/muddatlar" class="<%= p.startsWith('/muddatlar') ? 'active' : '' %>"><%- h.icon('alarm') %> <%= __('Muddatlar') %><% if (pendingDeadlines) { %><span class="count" title="<%= __('Bajarilmagan muddatlar') %>"><%= pendingDeadlines %></span><% } %></a>
       </div>
       <div class="nav-group">
         <div class="nav-title"><%= __('Kutubxona') %></div>
@@ -62,6 +63,7 @@
         <%- navLink('/boshqaruv/oquv-yillari', __('O‘quv yillari'), 'calendar', p.startsWith('/boshqaruv/oquv-yillari')) %>
         <%- navLink('/boshqaruv/sozlamalar', __('Sozlamalar'), 'settings', p.startsWith('/boshqaruv/sozlamalar')) %>
         <%- navLink('/boshqaruv/jurnal', __('Faoliyat jurnali'), 'shield', p.startsWith('/boshqaruv/jurnal')) %>
+        <%- navLink('/boshqaruv/zaxira', __('Zaxira nusxalar'), 'database', p.startsWith('/boshqaruv/zaxira')) %>
         <% } %>
       </div>
       <% } %>
@@ -93,7 +95,8 @@
           <% Object.values(langs).forEach((L) => { %><a role="menuitem" href="/til/<%= L.code %>?next=<%= encodeURIComponent(currentUrl) %>" class="<%= L.code === uiLang ? 'on' : '' %>" lang="<%= L.html %>" hreflang="<%= L.html %>"><b><%= L.short %></b> <%= L.label %><% if (L.code === uiLang) { %> <%- h.icon('check', 14) %><% } %></a><% }) %>
         </div>
       </details>
-      <button class="icon-btn" type="button" data-theme-toggle title="Mavzu: <%= theme === 'dark' ? 'tungi' : theme === 'light' ? 'yorug‘' : __('avtomatik (tizim bo‘yicha)') %>" aria-label="<%= __('Yorug‘/tungi rejimni almashtirish') %>"><span class="th-ic th-light"><%- h.icon('sun', 19) %></span><span class="th-ic th-dark"><%- h.icon('moon', 19) %></span></button>
+      <a class="icon-btn bell <%= p.startsWith('/bildirishnomalar') ? 'on' : '' %>" href="/bildirishnomalar" title="<%= __('Bildirishnomalar') %>" aria-label="<%= unreadNotes ? __('Bildirishnomalar: {n} ta o‘qilmagan', { n: unreadNotes }) : __('Bildirishnomalar') %>"><%- h.icon('bell', 19) %><% if (unreadNotes) { %><span class="bell-n"><%= unreadNotes > 99 ? '99+' : unreadNotes %></span><% } %></a>
+      <button class="icon-btn" type="button" data-theme-toggle title="<%= theme === 'dark' ? __('Mavzu: tungi') : theme === 'light' ? __('Mavzu: yorug‘') : __('Mavzu: avtomatik (tizim bo‘yicha)') %>" aria-label="<%= __('Yorug‘/tungi rejimni almashtirish') %>"><span class="th-ic th-light"><%- h.icon('sun', 19) %></span><span class="th-ic th-dark"><%- h.icon('moon', 19) %></span></button>
       <a class="user-chip" href="/profil" title="<%= __('Profil') %>">
         <span class="user-meta"><b><%= user.full_name %></b><span><%= C.ROLES[user.role] %></span></span>
         <span class="avatar"><%= h.initials(user.full_name) %></span>

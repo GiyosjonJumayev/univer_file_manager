@@ -1,0 +1,47 @@
+<%- include('../partials/head', { title }) %>
+<div class="page-head"><div>
+  <div class="crumbs"><a href="/muddatlar"><%= __('Muddatlar') %></a><% if (d) { %> / <a href="/muddatlar/<%= d.id %>"><%= d.title %></a><% } %></div>
+  <h1><%= title %></h1>
+  <p class="sub"><%= __('Tizim muddat turiga qarab kim bajarganini o‘zi aniqlaydi. «Boshqa topshiriq» turida xodimlar bajarilganini o‘zlari belgilaydi.') %></p>
+</div></div>
+<form method="post" class="panel" style="max-width:920px" novalidate data-guard>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="panel-body">
+    <div class="form-grid">
+      <%- include('../partials/field', { f: { name: 'kind', label: __('Muddat turi'), type: 'select', required: true, empty: false, value: values.kind, error: errors.kind, options: Object.entries(C.DEADLINE_KINDS) } }) %>
+      <%- include('../partials/field', { f: { name: 'due_date', label: __('Muddat (sana)'), type: 'date', required: true, value: values.due_date, error: errors.due_date } }) %>
+      <%- include('../partials/field', { f: { name: 'title', label: __('Nomi'), value: values.title, error: errors.title, span: true, placeholder: __('Bo‘sh qoldirilsa, muddat turi nomi olinadi'), help: __('Masalan: 2026-2027 o‘quv yili kuzgi semestr sillabuslari') } }) %>
+      <% if (role.admin) { %>
+      <%- include('../partials/field', { f: { name: 'department_id', label: __('Kafedra'), type: 'select', value: values.department_id, error: errors.department_id, empty: __('Barcha kafedralar'), options: departments.map((x) => [x.id, x.name]) } }) %>
+      <% } %>
+      <%- include('../partials/field', { f: { name: 'year_id', label: __('O‘quv yili'), type: 'select', required: true, empty: false, value: values.year_id, error: errors.year_id, options: years.map((y) => [y.id, y.name]) } }) %>
+      <%- include('../partials/field', { f: { name: 'semester', label: __('Semestr'), type: 'select', value: values.semester, error: errors.semester, empty: __('Butun yil'), options: Object.entries(C.SEMESTERS), help: __('Tanlansa, faqat shu semestr fanlari va guruhlari hisobga olinadi') } }) %>
+    </div>
+
+    <fieldset class="checks-set" data-show-kinds="sillabus,fan_dasturi">
+      <legend><%= __('Qaysi tillardagi varianti talab qilinadi') %></legend>
+      <% docLangs.forEach((lg) => { %>
+      <label class="check-pill"><input type="checkbox" name="langs" value="<%= lg %>" <%= (values.langs || []).includes(lg) ? 'checked' : '' %>> <%= C.DOC_LANGS[lg] %></label>
+      <% }) %>
+      <% if (errors.langs) { %><ul class="errorlist"><li><%= __(errors.langs) %></li></ul><% } %>
+    </fieldset>
+
+    <fieldset class="checks-set">
+      <legend><%= __('Eslatmalar (bajarmaganlarga, tizimda va Telegram’da)') %></legend>
+      <% remindDays.forEach((n) => { %>
+      <label class="check-pill"><input type="checkbox" name="remind_days" value="<%= n %>" <%= (values.remind_days || []).map(Number).includes(n) ? 'checked' : '' %>> <%= n === 0 ? __('muddat kuni') : n === 1 ? __('1 kun oldin') : __('{n} kun oldin', { n }) %></label>
+      <% }) %>
+      <p class="help"><%= __('Muddat o‘tgan kunning ertasiga ham bir marta eslatiladi.') %></p>
+    </fieldset>
+
+    <div class="form-grid">
+      <%- include('../partials/field', { f: { name: 'note', label: __('Izoh'), type: 'textarea', rows: 3, value: values.note, error: errors.note, span: true, placeholder: __('Talablar, namuna fayl qayerda va h.k.') } }) %>
+    </div>
+    <label class="check-line mt"><input type="checkbox" class="check" name="announce" value="1" <%= values.announce ? 'checked' : '' %>> <%= d ? __('O‘zgarish haqida bajarmaganlarga xabar yuborish') : __('Bajarishi kerak bo‘lganlarga hozir xabar yuborish') %></label>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit"><%- h.icon('check', 16) %> <%= __('Saqlash') %></button>
+    <a class="btn btn-ghost" href="<%= d ? '/muddatlar/' + d.id : '/muddatlar' %>"><%= __('Bekor qilish') %></a>
+  </div>
+</form>
+<%- include('../partials/foot') %>

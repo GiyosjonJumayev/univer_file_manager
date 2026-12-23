@@ -75,7 +75,10 @@
     f._dirty = false;
     var b = e.submitter || f.querySelector("button[type=submit]:not([data-keep])");
     if (b && !f.hasAttribute("data-no-lock") && !b.hasAttribute("data-keep")) {
-      setTimeout(function () { b.setAttribute("disabled", "disabled"); b.classList.add("is-busy"); }, 10);
+      setTimeout(function () {
+        b.setAttribute("disabled", "disabled"); b.classList.add("is-busy");
+        if (b.getAttribute("data-busy-text")) b.textContent = b.getAttribute("data-busy-text");
+      }, 10);
     }
   });
 
@@ -328,4 +331,30 @@
       });
     });
   });
+
+  // Telegram'ni ulash: bot orqali tasdiqlanguncha kutib, sahifani yangilaydi
+  var tgWait = document.querySelector("[data-tg-wait]");
+  if (tgWait && window.fetch) {
+    var tries = 0;
+    var poll = function () {
+      if (++tries > 300 || document.hidden) { if (tries <= 300) setTimeout(poll, 3000); return; }
+      fetch("/profil/telegram.json", { credentials: "same-origin", headers: { accept: "application/json" } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { if (d && d.linked) window.location.reload(); else setTimeout(poll, 3000); })
+        .catch(function () { setTimeout(poll, 6000); });
+    };
+    setTimeout(poll, 3000);
+  }
+
+  // Muddat shakli: til tanlovi faqat hujjat turlari uchun ko'rinadi
+  var kindSel = document.getElementById("id_kind");
+  if (kindSel) {
+    var sync = function () {
+      document.querySelectorAll("[data-show-kinds]").forEach(function (el) {
+        el.hidden = el.getAttribute("data-show-kinds").split(",").indexOf(kindSel.value) < 0;
+      });
+    };
+    kindSel.addEventListener("change", sync);
+    sync();
+  }
 })();

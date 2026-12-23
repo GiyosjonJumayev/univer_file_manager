@@ -1,0 +1,37 @@
+<section class="panel tg-panel" id="telegram">
+  <div class="panel-head"><h2><%- h.icon('telegram', 18) %> <%= __('Telegram bildirishnomalari') %></h2>
+    <% if (tg.link) { %><span class="badge <%= tg.link.enabled ? 'good' : 'warn' %>"><%= tg.link.enabled ? __('Ulangan') : __('To‘xtatilgan') %></span><% } %></div>
+  <div class="panel-body">
+  <% if (!tg.configured) { %>
+    <p class="muted small"><%= __('Telegram bot hali sozlanmagan.') %>
+    <% if (role.admin) { %><%= __('Sozlash uchun .env fayliga TELEGRAM_BOT_TOKEN qo‘shing va serverni qayta ishga tushiring (README’dagi ko‘rsatma).') %><% } else { %><%= __('Administratorga murojaat qiling.') %><% } %></p>
+  <% } else if (tg.link) { %>
+    <dl class="kv" style="grid-template-columns:1fr auto">
+      <dt><%= __('Hisob') %></dt><dd><%= tg.link.tg_username ? '@' + tg.link.tg_username : (tg.link.tg_name || '—') %></dd>
+      <dt><%= __('Ulangan sana') %></dt><dd><%= h.fmtDateTime(tg.link.linked_at) %></dd>
+    </dl>
+    <p class="small muted mt"><%= __('Ish reja, ishlar tekshiruvi, muddatlar va arizalar haqidagi xabarlar @{bot} orqali keladi.', { bot: tg.username }) %></p>
+    <div class="btn-row mt">
+      <form method="post" action="/profil/telegram/sinov" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-sm btn-soft" type="submit"><%- h.icon('send', 14) %> <%= __('Sinov xabari') %></button></form>
+      <form method="post" action="/profil/telegram/holat" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="enabled" value="<%= tg.link.enabled ? '0' : '1' %>">
+        <button class="btn btn-sm btn-ghost" type="submit"><%= tg.link.enabled ? __('To‘xtatish') : __('Yoqish') %></button></form>
+      <form method="post" action="/profil/telegram/uzish" class="inline" data-confirm="<%= __('Telegram hisobi uzilsinmi? Bildirishnomalar endi u yerga yuborilmaydi.') %>"><input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-sm btn-ghost btn-danger" type="submit"><%= __('Uzish') %></button></form>
+    </div>
+  <% } else if (tg.pending) { %>
+    <ol class="tg-steps">
+      <li><%= __('Quyidagi tugmani bosing — Telegram ochiladi.') %></li>
+      <li><%= __('Botda «Start» (Boshlash) tugmasini bosing.') %></li>
+      <li><%= __('Shu sahifa o‘zi yangilanadi.') %></li>
+    </ol>
+    <a class="btn btn-primary tg-open" href="<%= tg.pending.url %>" target="_blank" rel="noopener noreferrer" data-tg-wait><%- h.icon('telegram', 16) %> <%= __('Telegram’da ochish') %></a>
+    <p class="small muted mt"><%- h.icon('clock', 13) %> <%= __('Havola bir martalik va {n} daqiqa amal qiladi. Uni boshqalarga bermang.', { n: tg.pending.minutes }) %></p>
+  <% } else { %>
+    <p class="small muted"><%= __('Telegram’ni ulang — ish reja tasdiqlanganda, muddat yaqinlashganda va boshqa muhim voqealarda darhol xabar olasiz.') %></p>
+    <form method="post" action="/profil/telegram/ulash" class="mt"><input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-primary" type="submit"><%- h.icon('telegram', 16) %> <%= __('Telegram’ni ulash') %></button></form>
+  <% } %>
+  </div>
+</section>
