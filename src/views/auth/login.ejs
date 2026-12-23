@@ -2,6 +2,7 @@
       <h2><%= __('Tizimga kirish') %></h2>
       <p class="lead"><%= __('Kafedra elektron kutubxonasiga login va parolingiz bilan kiring.') %></p>
       <% messages.forEach((m) => { %><div class="msg <%= m.type %> mb"><span><%= __(m.text) %></span></div><% }) %>
+      <% if (query.tiklandi) { %><div class="msg success mb"><span><%= __('Ma’lumotlar zaxira nusxadan tiklandi. Iltimos, qayta kiring.') %><% if (/^elib-[\w-]+\.zip$/.test(String(query.fayl || ''))) { %> <%= __('Tiklashdan oldingi holat saqlandi: {name}', { name: query.fayl }) %><% } %></span></div><% } %>
       <form method="post" action="/kirish" novalidate>
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <input type="hidden" name="next" value="<%= next %>">

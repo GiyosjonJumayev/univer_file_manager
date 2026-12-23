@@ -3,6 +3,7 @@ const express = require('express');
 const { all, get } = require('../db');
 const repo = require('../lib/repo');
 const perms = require('../lib/perms');
+const dl = require('../lib/deadlines');
 const { wrap, safeNext } = require('../middleware');
 
 const r = express.Router();
@@ -64,6 +65,21 @@ r.get('/', wrap(async (req, res) => {
       pendingUsers: perms.isStudy(u) ? [] : pendingUsers,
     };
   }
+  // Yaqin muddatlar: o'qituvchiga — o'z holati, rahbarlarga — bajarilish ko'rsatkichi
+  const today = dl.todayStr();
+  const own = perms.hasOwnWork(u) ? await dl.forUser(u, { horizonDays: 45, pastDays: 14 }) : [];
+  const mineById = new Map(own.map((x) => [x.d.id, x.mine]));
+  let list = [];
+  if (perms.isSupervisor(u)) {
+    for (const d of (await dl.visible(u, { yearId: year.id })).filter((x) => dl.daysLeft(x.due_date, today) >= -14)) {
+      const summary = dl.summarize(await dl.evaluate(d, await dl.audience(d, perms.isAdmin(u) || perms.isStudy(u) ? null : u.department_id)));
+      if (summary.pending || d.due_date >= today) list.push({ d, summary, mine: mineById.get(d.id) || null, daysLeft: dl.daysLeft(d.due_date, today) });
+    }
+  } else {
+    list = own.filter((x) => !x.mine.done || x.daysLeft >= 0);
+  }
+  ctx.deadlines = list.slice(0, 5);
+  ctx.deadlinesMore = Math.max(0, list.length - 5);
   res.render('dashboard/index', ctx);
 }));
 

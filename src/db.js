@@ -382,7 +382,87 @@ CREATE TABLE dept_document_files (
 );
 `;
 
-const MIGRATIONS = [V1, V2, V3, V4];
+/** V5: bildirishnomalar, Telegram bot, muddatlar, rejalashtirilgan vazifalar */
+const V5 = `
+CREATE TABLE notifications (
+  id BIGSERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  text TEXT NOT NULL,                       -- o'zbekcha matn (tarjima kaliti), o'quvchi tilida ko'rsatiladi
+  vars JSONB NOT NULL DEFAULT '{}'::jsonb,
+  url TEXT NOT NULL DEFAULT '',
+  read_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX notifications_user ON notifications (user_id, created_at DESC);
+CREATE INDEX notifications_unread ON notifications (user_id) WHERE read_at IS NULL;
+
+CREATE TABLE telegram_links (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  chat_id BIGINT NOT NULL UNIQUE,
+  tg_username TEXT NOT NULL DEFAULT '',
+  tg_name TEXT NOT NULL DEFAULT '',
+  enabled BOOLEAN NOT NULL DEFAULT true,
+  linked_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- Ulash uchun bir martalik kodlar (bazada faqat xeshi saqlanadi)
+CREATE TABLE telegram_link_tokens (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL
+);
+-- Yuboriladigan xabarlar navbati (qayta urinishlar bilan)
+CREATE TABLE telegram_outbox (
+  id BIGSERIAL PRIMARY KEY,
+  chat_id BIGINT NOT NULL,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  body TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','sent','failed')),
+  attempts INTEGER NOT NULL DEFAULT 0,
+  next_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_error TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  sent_at TIMESTAMPTZ
+);
+CREATE INDEX telegram_outbox_due ON telegram_outbox (next_at) WHERE status = 'pending';
+
+CREATE TABLE deadlines (
+  id SERIAL PRIMARY KEY,
+  department_id INTEGER REFERENCES departments(id) ON DELETE CASCADE,   -- NULL — barcha kafedralar uchun
+  year_id INTEGER NOT NULL REFERENCES academic_years(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('sillabus','fan_dasturi','ish_reja','kalendar_reja','boshqa')),
+  title TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  due_date DATE NOT NULL,
+  semester SMALLINT CHECK (semester IN (1, 2)),
+  langs TEXT[] NOT NULL DEFAULT '{uz}',
+  remind_days INTEGER[] NOT NULL DEFAULT '{7,3,1,0}',
+  last_manual_remind_at TIMESTAMPTZ,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX deadlines_year ON deadlines (year_id, due_date);
+-- "Boshqa" turidagi muddatlar: o'qituvchi o'zi "bajarildi" deb belgilaydi
+CREATE TABLE deadline_marks (
+  deadline_id INTEGER NOT NULL REFERENCES deadlines(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  done_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (deadline_id, user_id)
+);
+-- Rejalashtirilgan vazifalar (zaxira, eslatmalar) — har biri kuniga bir marta, bir nechta nusxada ham
+CREATE TABLE job_runs (
+  job TEXT NOT NULL,
+  run_key TEXT NOT NULL,
+  started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  finished_at TIMESTAMPTZ,
+  ok BOOLEAN,
+  info TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (job, run_key)
+);
+`;
+
+const MIGRATIONS = [V1, V2, V3, V4, V5];
 
 let migrated = null;
 /** Sxemani yangilaydi (bir nechta jarayon parallel ishga tushsa ham xavfsiz — advisory lock) */
@@ -414,4 +494,4 @@ function migrate() {
   return migrated;
 }
 
-module.exports = { pool, query, all, get, run, insert, update, tx, migrate, close: () => pool.end() };
+module.exports = { pool, query, all, get, run, insert, update, tx, migrate, schemaVersion: MIGRATIONS.length, close: () => pool.end() };

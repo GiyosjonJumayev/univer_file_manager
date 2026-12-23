@@ -10,6 +10,8 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://elib:eli
 if (!/_test(\?|$)/.test(process.env.DATABASE_URL)) throw new Error('TEST_DATABASE_URL bazasi nomi «_test» bilan tugashi kerak.');
 process.env.UPLOAD_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'elib-test-'));
 process.env.ALLOW_REGISTRATION = 'true';
+process.env.BACKUP_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'elib-bk-'));
+process.env.APP_URL = 'http://kutubxona.test';
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -724,4 +726,294 @@ test('interfeys tili: rus va ingliz tiliga o‘tish, tanlov eslab qolinadi', asy
   assert.equal((await t.agent.get('/til/de')).status, 404);
   // ochiq yo'naltirishga yo'l qo'yilmaydi
   assert.equal((await t.agent.get('/til/ru?next=//evil.example')).headers.location, '/');
+});
+
+
+// ---------------------------------------------------------------------------------------------
+// Bildirishnomalar, Telegram bot, muddatlar, zaxira nusxa
+// ---------------------------------------------------------------------------------------------
+const http = require('http');
+const config = require('../src/config');
+const telegram = require('../src/lib/telegram');
+const notify = require('../src/lib/notify');
+const dl = require('../src/lib/deadlines');
+const scheduler = require('../src/lib/scheduler');
+const backupLib = require('../src/lib/backup');
+
+/** Soxta Telegram Bot API serveri: so'rovlarni yozib boradi */
+async function fakeTelegram() {
+  const calls = [];
+  const blocked = new Set();
+  const srv = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      const method = req.url.split('/').pop();
+      const params = body ? JSON.parse(body) : {};
+      calls.push({ method, params, url: req.url });
+      res.setHeader('content-type', 'application/json');
+      if (method === 'sendMessage' && blocked.has(params.chat_id)) {
+        res.statusCode = 403;
+        return res.end(JSON.stringify({ ok: false, error_code: 403, description: 'Forbidden: bot was blocked by the user' }));
+      }
+      res.end(JSON.stringify({ ok: true, result: method === 'getMe' ? { username: 'test_bot' } : method === 'getUpdates' ? [] : { message_id: 1 } }));
+    });
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  config.telegram.token = '123:TEST';
+  config.telegram.api = `http://127.0.0.1:${srv.address().port}`;
+  telegram._internal.state.username = 'test_bot';
+  return { calls, blocked, close: () => new Promise((r) => srv.close(r)) };
+}
+
+test('bildirishnomalar: ish reja yuborilganda mudirga, ko‘rib chiqilganda o‘qituvchiga', async () => {
+  await run('DELETE FROM notifications');
+  if (!await get('SELECT id FROM teaching_loads WHERE teacher_id = ? AND year_id = ?', ids.t2, ids.year)) {
+    await insert('teaching_loads', { teacher_id: ids.t2, year_id: ids.year, semester: 1, subject_id: ids.subj, maruza_r: 10 });
+  }
+  await run("UPDATE personal_plans SET status = 'draft' WHERE teacher_id = ?", ids.t2);
+  const t = await login('teacher2');
+  assert.equal((await t.agent.post(`/oquv/ish-reja/${ids.t2}/yuborish`).type('form').send({ _csrf: t.csrf })).status, 302);
+  const n1 = await get("SELECT * FROM notifications WHERE user_id = ? AND kind = 'plan_submitted'", ids.mudir);
+  assert.ok(n1, 'mudirga bildirishnoma');
+  assert.equal(n1.url, `/oquv/ish-reja/${ids.t2}`);
+  const m = await login('mudir');
+  const home = await m.agent.get('/');
+  assert.match(home.text, /class="bell-n">1</);
+  const list = await m.agent.get('/bildirishnomalar');
+  assert.match(list.text, /tasdiqlash uchun yubordi/);
+  // ochish — o'qilgan deb belgilaydi va manzilga yo'naltiradi; boshqa foydalanuvchining bildirishnomasi ochilmaydi
+  const open = await m.agent.get(`/bildirishnomalar/${n1.id}`);
+  assert.equal(open.headers.location, `/oquv/ish-reja/${ids.t2}`);
+  assert.ok((await get('SELECT read_at FROM notifications WHERE id = ?', n1.id)).read_at);
+  assert.equal((await t.agent.get(`/bildirishnomalar/${n1.id}`)).headers.location, '/bildirishnomalar');
+  // qaytarish — izoh bilan
+  await m.agent.post(`/oquv/ish-reja/${ids.t2}/korib-chiqish`).type('form').send({ _csrf: m.csrf, decision: 'returned', comment: '2-bo‘limni to‘ldiring' });
+  const n2 = await get("SELECT * FROM notifications WHERE user_id = ? AND kind = 'plan_returned'", ids.t2);
+  assert.equal(n2.vars.comment, '2-bo‘limni to‘ldiring');
+  // tarjima: rus tilidagi foydalanuvchiga
+  assert.match(notify.renderText('ru', n2.text, n2.vars), /возвращ/i);
+  await t.agent.post('/bildirishnomalar/oqildi').type('form').send({ _csrf: t.csrf });
+  assert.equal((await get('SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND read_at IS NULL', ids.t2)).n, 0);
+});
+
+test('Telegram: bir martalik havola bilan ulash, xabar yuborish, bloklanganda uzish, /stop', async () => {
+  const tg = await fakeTelegram();
+  try {
+    const t = await login('teacher1');
+    // havola olish
+    assert.equal((await t.agent.post('/profil/telegram/ulash').type('form').send({ _csrf: t.csrf })).status, 302);
+    const prof = await t.agent.get('/profil');
+    const token = (/https:\/\/t\.me\/test_bot\?start=([A-Za-z0-9_-]+)/.exec(prof.text) || [])[1];
+    assert.ok(token, 'profil sahifasida havola');
+    assert.ok(!await get('SELECT 1 FROM telegram_link_tokens WHERE token_hash = ?', token), 'bazada kod ochiq saqlanmaydi');
+    assert.deepEqual((await t.agent.get('/profil/telegram.json')).body, { linked: false });
+    // /start <kod>
+    const msg = (text, chat = 555) => ({ update_id: 1, message: { chat: { id: chat, type: 'private' }, from: { id: chat, username: 't1tg', first_name: 'Test', language_code: 'ru' }, text } });
+    await telegram._internal.handleUpdate(msg(`/start ${token}`));
+    const link = await get('SELECT * FROM telegram_links WHERE user_id = ?', ids.t1);
+    assert.equal(Number(link.chat_id), 555);
+    assert.equal(link.tg_username, 't1tg');
+    assert.ok(tg.calls.some((c) => c.method === 'sendMessage' && c.params.chat_id === 555 && /ulandi/.test(c.params.text)));
+    assert.deepEqual((await t.agent.get('/profil/telegram.json')).body, { linked: true });
+    // kod qayta ishlatilmaydi
+    await telegram._internal.handleUpdate(msg(`/start ${token}`, 556));
+    assert.ok(!await get('SELECT 1 FROM telegram_links WHERE chat_id = 556'));
+    // guruh chatlari e'tiborsiz qoldiriladi
+    const before = tg.calls.length;
+    await telegram._internal.handleUpdate({ update_id: 2, message: { chat: { id: -100, type: 'group' }, text: '/holat' } });
+    assert.equal(tg.calls.length, before);
+    // bildirishnoma → navbat → yuborildi (foydalanuvchi tilida, havola bilan)
+    await run("UPDATE users SET lang = 'uz' WHERE id = ?", ids.t1);
+    await notify.notify(ids.t1, { kind: 'work_approved', text: '«{title}» ishingiz tasdiqlandi.', vars: { title: '<b>Darslik</b>' }, url: '/ish/1' });
+    const ob = await get('SELECT * FROM telegram_outbox WHERE user_id = ? ORDER BY id DESC LIMIT 1', ids.t1);
+    assert.match(ob.body, /&lt;b&gt;Darslik&lt;\/b&gt;/, 'HTML xavfsiz');
+    assert.match(ob.body, /http:\/\/kutubxona\.test\/ish\/1/);
+    assert.equal(await telegram._internal.processOutbox(), 1);
+    assert.equal((await get('SELECT status FROM telegram_outbox WHERE id = ?', ob.id)).status, 'sent');
+    // /holat
+    await telegram._internal.handleUpdate(msg('/holat'));
+    assert.ok(tg.calls.some((c) => c.method === 'sendMessage' && /Muddatlar|muddatlar yo‘q|Сроки|сроков/i.test(c.params.text)));
+    // sinov xabari va uni tez-tez yuborishni cheklash
+    await t.agent.post('/profil/telegram/sinov').type('form').send({ _csrf: t.csrf });
+    await t.agent.post('/profil/telegram/sinov').type('form').send({ _csrf: t.csrf });
+    assert.equal((await get("SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND kind = 'test'", ids.t1)).n, 1);
+    // foydalanuvchi botni bloklasa — ulanish olib tashlanadi
+    tg.blocked.add(555);
+    await telegram._internal.processOutbox();
+    assert.ok(!await get('SELECT 1 FROM telegram_links WHERE user_id = ?', ids.t1));
+    tg.blocked.clear();
+    // qayta ulash va /stop
+    await t.agent.post('/profil/telegram/ulash').type('form').send({ _csrf: t.csrf });
+    const token2 = /start=([A-Za-z0-9_-]+)/.exec((await t.agent.get('/profil')).text)[1];
+    await telegram._internal.handleUpdate(msg(`/start ${token2}`));
+    assert.ok(await get('SELECT 1 FROM telegram_links WHERE user_id = ?', ids.t1));
+    await telegram._internal.handleUpdate(msg('/stop'));
+    assert.ok(!await get('SELECT 1 FROM telegram_links WHERE user_id = ?', ids.t1));
+    // bot tokeni hech qachon sahifada yoki jurnalda ko'rinmaydi
+    const a = await login('admin');
+    assert.doesNotMatch((await a.agent.get('/boshqaruv/zaxira')).text, /123:TEST/);
+  } finally {
+    await tg.close();
+    config.telegram.token = '';
+  }
+});
+
+test('muddatlar: mudir belgilaydi, tizim kim bajarganini hisoblaydi, eslatma va ruxsatlar', async () => {
+  await run('DELETE FROM notifications');
+  await run("UPDATE users SET lang = 'uz'");
+  const subj2 = await insert('subjects', { department_id: ids.d1, name: 'Muddat testi fani' });
+  await insert('teaching_loads', { teacher_id: ids.t2, year_id: ids.year, semester: 1, subject_id: subj2, maruza_r: 10 });
+  const due = (n) => { const d = new Date(`${dl.todayStr()}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const m = await login('mudir');
+  const t = await login('teacher2');
+  const o = await login('other');
+  // o'qituvchi muddat belgilay olmaydi
+  assert.equal((await t.agent.get('/muddatlar/yangi')).status, 403);
+  const form = await m.agent.get('/muddatlar/yangi?kind=kalendar_reja');
+  assert.equal(form.status, 200);
+  assert.match(form.text, /name="remind_days"/);
+  const r = await m.agent.post('/muddatlar/yangi').type('form').send({
+    _csrf: m.csrf, kind: 'sillabus', title: '', due_date: due(3), year_id: String(ids.year), langs: ['uz', 'ru'], remind_days: ['3', '1'], announce: '1',
+  });
+  assert.equal(r.status, 302, r.text);
+  const id = Number(/\/muddatlar\/(\d+)/.exec(r.headers.location)[1]);
+  const d = await get('SELECT * FROM deadlines WHERE id = ?', id);
+  assert.equal(d.department_id, ids.d1, 'mudir — faqat o‘z kafedrasi');
+  assert.equal(d.title, 'Sillabus yuklash');
+  assert.deepEqual(d.langs, ['uz', 'ru']);
+  assert.deepEqual(d.remind_days, [3, 1]);
+  // e'lon — bajarmaganlarga (t2 da sillabusi yo'q fan bor)
+  assert.ok(await get("SELECT 1 FROM notifications WHERE user_id = ? AND kind = 'deadline_new'", ids.t2));
+  // holat sahifasi
+  const page = await m.agent.get(`/muddatlar/${id}`);
+  assert.equal(page.status, 200);
+  assert.match(page.text, /Teacher2ov/);
+  assert.match(page.text, /Muddat testi fani/);
+  const tv = await t.agent.get(`/muddatlar/${id}`);
+  assert.match(tv.text, /Siz bajarishingiz kerak/);
+  // boshqa kafedra ko'rmaydi
+  assert.equal((await o.agent.get(`/muddatlar/${id}`)).status, 403);
+  assert.doesNotMatch((await o.agent.get('/muddatlar')).text, /Sillabus yuklash/);
+  // hujjat yuklangach — bajarilgan (ikkala til kerak)
+  const fake = { file_path: 'x/y.pdf', file_name: 'y.pdf', year_id: ids.year, doc_type: 'sillabus', subject_id: subj2 };
+  await insert('subject_documents', { ...fake, lang: 'uz' });
+  let [row] = (await dl.evaluate(d, [{ id: ids.t2, full_name: 'x' }]));
+  assert.equal(row.done, false);
+  assert.deepEqual(row.missing[0].langs, ['ru']);
+  await insert('subject_documents', { ...fake, lang: 'ru' });
+  [row] = (await dl.evaluate(d, [{ id: ids.t2, full_name: 'x' }]));
+  assert.equal(row.done, true);
+  // kunlik eslatma: muddatga 3 kun qolganda, faqat bajarmaganlarga
+  await run('DELETE FROM notifications');
+  await dl.dailyReminders(dl.todayStr());
+  assert.ok(!await get("SELECT 1 FROM notifications WHERE user_id = ? AND kind = 'deadline_remind'", ids.t2), 't2 bajargan');
+  // qo'lda eslatma — soatiga bir marta
+  await run('DELETE FROM subject_documents WHERE subject_id = ?', subj2);
+  dl.invalidate();
+  await m.agent.post(`/muddatlar/${id}/eslatma`).type('form').send({ _csrf: m.csrf });
+  assert.ok(await get("SELECT 1 FROM notifications WHERE user_id = ? AND kind = 'deadline_remind'", ids.t2));
+  const again = await m.agent.post(`/muddatlar/${id}/eslatma`).type('form').send({ _csrf: m.csrf });
+  assert.equal(again.status, 302);
+  assert.equal((await get("SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND kind = 'deadline_remind'", ids.t2)).n, 1);
+  // o'tgan muddat: ertasi kuni bir marta
+  assert.equal(dl.remindMessage(d, -1).kind, 'deadline_overdue');
+  // "boshqa" topshiriq — o'qituvchi o'zi belgilaydi
+  const r2 = await m.agent.post('/muddatlar/yangi').type('form').send({ _csrf: m.csrf, kind: 'boshqa', title: 'Sertifikat topshirish', due_date: due(10), year_id: String(ids.year) });
+  const id2 = Number(/\/muddatlar\/(\d+)/.exec(r2.headers.location)[1]);
+  await t.agent.post(`/muddatlar/${id2}/belgilash`).type('form').send({ _csrf: t.csrf, done: '1' });
+  assert.ok(await get('SELECT 1 FROM deadline_marks WHERE deadline_id = ? AND user_id = ?', id2, ids.t2));
+  assert.equal((await o.agent.post(`/muddatlar/${id2}/belgilash`).type('form').send({ _csrf: o.csrf, done: '1' })).status, 403);
+  // menyu va bosh sahifa
+  dl.invalidate();
+  const home = await t.agent.get('/');
+  assert.match(home.text, /Yaqin muddatlar/);
+  assert.match((await t.agent.get('/muddatlar?v=mening')).text, /Sillabus yuklash/);
+  // o'quv bo'limi ko'radi, lekin belgilay olmaydi; admin — barcha kafedralar uchun
+  const q = await login('oquv');
+  assert.match((await q.agent.get('/muddatlar')).text, /Sillabus yuklash/);
+  assert.equal((await q.agent.get('/muddatlar/yangi')).status, 403);
+  const a = await login('admin');
+  const r3 = await a.agent.post('/muddatlar/yangi').type('form').send({ _csrf: a.csrf, kind: 'ish_reja', due_date: due(7), year_id: String(ids.year), department_id: '' });
+  const g = await get('SELECT * FROM deadlines WHERE id = ?', Number(/\/muddatlar\/(\d+)/.exec(r3.headers.location)[1]));
+  assert.equal(g.department_id, null);
+  assert.match((await o.agent.get('/muddatlar')).text, /Shaxsiy ish rejani yuborish/, 'umumiy muddat hamma kafedraga');
+  // mudir umumiy muddatni o'zgartira olmaydi
+  assert.equal((await m.agent.get(`/muddatlar/${g.id}/tahrir`)).status, 403);
+  assert.equal((await a.agent.get(`/muddatlar/${g.id}/tahrir`)).status, 200);
+  assert.equal((await a.agent.get('/muddatlar/yangi')).status, 200);
+  assert.equal((await m.agent.post(`/muddatlar/${g.id}/ochirish`).type('form').send({ _csrf: m.csrf })).status, 403);
+  // tahrirlash va o'chirish
+  assert.equal((await m.agent.post(`/muddatlar/${id2}/tahrir`).type('form').send({ _csrf: m.csrf, kind: 'boshqa', title: 'Sertifikat (tahrir)', due_date: due(11), year_id: String(ids.year) })).status, 302);
+  assert.equal((await get('SELECT title FROM deadlines WHERE id = ?', id2)).title, 'Sertifikat (tahrir)');
+  await m.agent.post(`/muddatlar/${id2}/ochirish`).type('form').send({ _csrf: m.csrf });
+  assert.ok(!await get('SELECT 1 FROM deadlines WHERE id = ?', id2));
+});
+
+test('rejalashtirilgan vazifalar kuniga bir marta bajariladi', async () => {
+  let n = 0;
+  const a = await scheduler.runOnce('test_job', '2026-12-23', async () => { n += 1; return 'ok'; });
+  const b = await scheduler.runOnce('test_job', '2026-12-23', async () => { n += 1; return 'ok'; });
+  assert.equal(a.ok, true);
+  assert.equal(b, null);
+  assert.equal(n, 1);
+  const f = await scheduler.runOnce('test_job', '2026-12-24', async () => { throw new Error('buzildi'); });
+  assert.equal(f.ok, false);
+  assert.equal((await get("SELECT ok, info FROM job_runs WHERE job = 'test_job' AND run_key = '2026-12-24'")).info, 'buzildi');
+});
+
+test('zaxira: arxiv yo‘llari tekshiruvi', () => {
+  const { safeRel } = backupLib._internal;
+  assert.equal(safeRel('uploads/works/a.pdf'), 'works/a.pdf');
+  for (const bad of ['uploads/../x', 'uploads/a/../../x', 'db/x.jsonl', 'uploads/', 'uploads//a', 'uploads/a\\..\\b']) assert.equal(safeRel(bad), null, bad);
+  assert.equal(backupLib.isValidName('elib-20261223-090629-manual.zip'), true);
+  for (const bad of ['../x.zip', 'elib-x.zip', 'elib-20261223-090629-manual.zip/../a']) assert.equal(backupLib.isValidName(bad), false);
+});
+
+// Oxirgi test: tiklash barcha seanslarni yopadi
+test('zaxira: yaratish, yuklab olish, yuklash va tiklash (faqat admin)', async () => {
+  const t = await login('teacher1');
+  assert.equal((await t.agent.get('/boshqaruv/zaxira')).status, 403);
+  assert.equal((await t.agent.post('/boshqaruv/zaxira/yaratish').type('form').send({ _csrf: t.csrf })).status, 403);
+  fs.mkdirSync(path.join(process.env.UPLOAD_DIR, 'works'), { recursive: true });
+  fs.writeFileSync(path.join(process.env.UPLOAD_DIR, 'works', 'zaxira-test.pdf'), '%PDF-1.4 test');
+  const a = await login('admin');
+  assert.equal((await a.agent.post('/boshqaruv/zaxira/yaratish').type('form').send({ _csrf: a.csrf })).status, 302);
+  const [b] = await backupLib.listFiles();
+  assert.ok(b && b.kind === 'manual');
+  const page = await a.agent.get('/boshqaruv/zaxira');
+  assert.match(page.text, new RegExp(b.name));
+  // yuklab olish
+  const dlr = await a.agent.get(`/boshqaruv/zaxira/fayl/${b.name}`).buffer(true).parse((res, cb) => { const ch = []; res.on('data', (c) => ch.push(c)); res.on('end', () => cb(null, Buffer.concat(ch))); });
+  assert.equal(dlr.status, 200);
+  assert.equal(dlr.body.readUInt32LE(0), 0x04034b50);
+  assert.equal((await a.agent.get('/boshqaruv/zaxira/fayl/..%2F..%2Fetc%2Fpasswd')).status, 404);
+  // tashqaridan yuklash: CSRF kalitisiz — rad; ZIP emas — qabul qilinmaydi; to'g'ri fayl — ro'yxatga
+  assert.equal((await a.agent.post('/boshqaruv/zaxira/yuklash').attach('file', dlr.body, 'b.zip')).status, 403);
+  const tok = encodeURIComponent(a.csrf);
+  await a.agent.post(`/boshqaruv/zaxira/yuklash?_csrf=${tok}`).attach('file', Buffer.from('salom'), 'x.zip');
+  assert.equal((await backupLib.listFiles()).length, 1);
+  const up = await a.agent.post(`/boshqaruv/zaxira/yuklash?_csrf=${tok}`).attach('file', dlr.body, 'nusxa.zip');
+  assert.equal(up.status, 302);
+  assert.ok((await backupLib.listFiles()).some((x) => x.kind === 'uploaded'));
+  // ma'lumot o'zgaradi, keyin tiklanadi
+  const before = await get('SELECT full_name FROM users WHERE id = ?', ids.t2);
+  await run("UPDATE users SET full_name = 'O‘zgargan' WHERE id = ?", ids.t2);
+  fs.rmSync(path.join(process.env.UPLOAD_DIR, 'works', 'zaxira-test.pdf'));
+  // tasdiq so'zisiz — rad
+  await a.agent.post(`/boshqaruv/zaxira/fayl/${b.name}/tiklash`).type('form').send({ _csrf: a.csrf, confirm: 'ha' });
+  assert.equal((await get('SELECT full_name FROM users WHERE id = ?', ids.t2)).full_name, 'O‘zgargan');
+  const rr = await a.agent.post(`/boshqaruv/zaxira/fayl/${b.name}/tiklash`).type('form').send({ _csrf: a.csrf, confirm: 'TIKLASH' });
+  assert.equal(rr.status, 302);
+  assert.match(rr.headers.location, /\/kirish\?tiklandi=1/);
+  assert.equal((await get('SELECT full_name FROM users WHERE id = ?', ids.t2)).full_name, before.full_name);
+  assert.ok(fs.existsSync(path.join(process.env.UPLOAD_DIR, 'works', 'zaxira-test.pdf')), 'fayllar ham tiklandi');
+  assert.ok((await backupLib.listFiles()).some((x) => x.kind === 'pre_restore'), 'tiklashdan oldingi nusxa');
+  // barcha seanslar yopildi
+  assert.equal((await t.agent.get('/')).status, 302);
+  // yangi yozuvlar uchun raqamlagich to'g'ri
+  const nid = await insert('departments', { name: 'Tiklashdan keyingi kafedra' });
+  assert.ok(nid > ids.d2);
+  const again = await login('admin');
+  assert.equal((await again.agent.get('/')).status, 200);
 });

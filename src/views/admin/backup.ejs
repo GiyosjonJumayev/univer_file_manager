@@ -1,0 +1,110 @@
+<%- include('../partials/head', { title: __('Zaxira nusxalar') }) %>
+<%
+  const kindLabel = { auto: __('Avtomatik'), manual: __('Qo‘lda'), pre_restore: __('Tiklashdan oldin'), uploaded: __('Yuklangan') };
+  const kindTone = { auto: 'info', manual: 'accent', pre_restore: 'warn', uploaded: 'muted' };
+  const lastOk = last && last.ok;
+%>
+<div class="page-head">
+  <div><h1><%= __('Zaxira nusxalar') %></h1>
+    <p class="sub"><%= __('Ma’lumotlar bazasi va barcha yuklangan fayllar bitta ZIP faylga saqlanadi. Server buzilsa yoki ma’lumot xato o‘chirilsa, shu nusxadan to‘liq tiklash mumkin.') %></p></div>
+  <div class="actions">
+    <form method="post" action="/boshqaruv/zaxira/yaratish" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-primary" type="submit" <%= busy ? 'disabled' : '' %> data-busy-text="<%= __('Yaratilmoqda…') %>"><%- h.icon('database', 16) %> <%= __('Hozir zaxiralash') %></button></form>
+  </div>
+</div>
+
+<div class="panel mb"><div class="stats svc-stats">
+  <div class="stat"><span class="k"><%= __('Avtomatik zaxira') %></span>
+    <b><%= cfg.enabled ? __('Har kuni {t} da', { t: cfg.time }) : __('O‘chirilgan') %></b>
+    <span class="small muted"><%= __('Oxirgi {n} ta nusxa saqlanadi', { n: cfg.keep }) %></span></div>
+  <div class="stat"><span class="k"><%= __('Oxirgi avtomatik zaxira') %></span>
+    <% if (last) { %><b class="<%= lastOk ? 'tone-good' : 'tone-bad' %>"><%= lastOk ? __('Muvaffaqiyatli') : last.ok === false ? __('Xato') : __('Bajarilmoqda') %></b>
+    <span class="small muted"><%= h.fmtDateTime(last.started_at) %><%= last.ok === false ? ' — ' + last.info : '' %></span><% } else { %><b class="muted"><%= __('Hali bo‘lmagan') %></b><% if (cfg.enabled) { %><span class="small muted"><%= __('Birinchi nusxa bugun {t} da olinadi', { t: cfg.time }) %></span><% } %><% } %></div>
+  <div class="stat"><span class="k"><%= __('Diskda bo‘sh joy') %></span>
+    <b><%= disk ? h.filesize(disk.free) : '—' %></b><span class="small muted"><%= disk ? __('jami {t}', { t: h.filesize(disk.total) }) : '' %></span></div>
+  <div class="stat"><span class="k"><%= __('Saqlanadigan papka') %></span>
+    <b class="mono small" title="<%= cfg.dir %>"><%= cfg.dir %></b><span class="small muted"><%= __('BACKUP_DIR sozlamasi') %></span></div>
+</div></div>
+
+<div class="callout warn mb"><%- h.icon('shield', 16) %><div><%= __('Zaxira nusxada barcha foydalanuvchilar ma’lumotlari (parol xeshlari ham) bor. Nusxalarni boshqa diskka yoki xavfsiz joyga muntazam ko‘chirib turing va begonalarga bermang.') %></div></div>
+
+<div class="grid grid-main">
+  <div class="panel">
+    <div class="panel-head"><h2><%= __('Mavjud nusxalar') %></h2><span class="hint"><%= __('{n} ta', { n: items.length }) %></span></div>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th><%= __('Fayl') %></th><th><%= __('Turi') %></th><th class="num"><%= __('Hajmi') %></th><th><%= __('Tarkibi') %></th><th></th></tr></thead>
+      <tbody>
+      <% if (!items.length) { %><tr><td colspan="5"><div class="empty"><%- h.icon('database', 30, 'ic') %><h3><%= __('Hozircha zaxira nusxa yo‘q') %></h3><p><%= __('«Hozir zaxiralash» tugmasini bosing yoki avtomatik nusxani kuting.') %></p></div></td></tr><% } %>
+      <% items.forEach((b) => { %>
+        <tr>
+          <td><b class="mono small"><%= b.name %></b><div class="small muted"><%= h.fmtDateTime(b.manifest ? b.manifest.created_at : b.mtime) %></div></td>
+          <td><span class="badge <%= kindTone[b.kind] %>"><%= kindLabel[b.kind] %></span></td>
+          <td class="num nowrap"><%= h.filesize(b.size) %></td>
+          <td class="small">
+            <% if (b.error) { %><span class="tone-bad"><%= __(b.error) %></span>
+            <% } else { %><%= __('{rows} qator, {files} fayl', { rows: b.rows, files: b.manifest.files }) %>
+              <% if (!b.compatible) { %><div class="tone-bad"><%= __('Yangiroq versiyadan — tiklab bo‘lmaydi') %></div><% } %><% } %>
+          </td>
+          <td class="row-actions">
+            <a class="btn btn-xs" href="/boshqaruv/zaxira/fayl/<%= b.name %>" title="<%= __('Yuklab olish') %>"><%- h.icon('download', 13) %></a>
+            <% if (!b.error && b.compatible) { %>
+            <details class="restore-pop">
+              <summary class="btn btn-xs btn-ghost"><%- h.icon('refresh', 13) %> <%= __('Tiklash') %></summary>
+              <form method="post" action="/boshqaruv/zaxira/fayl/<%= b.name %>/tiklash" class="restore-form" data-busy>
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <p class="small"><b><%= __('Diqqat!') %></b> <%= __('Hozirgi barcha ma’lumotlar va fayllar shu nusxadagi holatga almashtiriladi. Undan keyin kiritilganlar yo‘qoladi. Tiklashdan oldin joriy holatning nusxasi avtomatik olinadi. Barcha foydalanuvchilar tizimdan chiqariladi.') %></p>
+                <label class="small" for="cf-<%= b.name %>"><%= __('Tasdiqlash uchun TIKLASH deb yozing') %></label>
+                <input class="input input-sm" id="cf-<%= b.name %>" name="confirm" autocomplete="off" required pattern="[Tt][Ii][Kk][Ll][Aa][Ss][Hh]">
+                <button class="btn btn-sm btn-danger" type="submit"><%= __('Tiklashni boshlash') %></button>
+              </form>
+            </details>
+            <% } %>
+            <form method="post" action="/boshqaruv/zaxira/fayl/<%= b.name %>/ochirish" class="inline" data-confirm="<%= __('{name} o‘chirilsinmi?', { name: b.name }) %>">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <button class="btn btn-xs btn-ghost btn-danger" type="submit" title="<%= __('O‘chirish') %>"><%- h.icon('trash', 13) %></button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <p class="lock-note" style="padding:0 18px 16px"><%- h.icon('lock', 13) %> <%= __('Yuklab olish, tiklash va o‘chirish uchun parolingiz qayta so‘raladi ({n} daqiqada bir marta).', { n: config.reauthMinutes }) %></p>
+  </div>
+
+  <div>
+    <form method="post" action="/boshqaruv/zaxira/yuklash?_csrf=<%= encodeURIComponent(uploadToken) %>" enctype="multipart/form-data" class="panel">
+      <div class="panel-head"><h3><%- h.icon('upload', 16) %> <%= __('Nusxani yuklash') %></h3></div>
+      <div class="panel-body">
+        <p class="small muted"><%= __('Boshqa serverdan yoki diskdan olingan zaxira faylini (.zip) yuklang. Fayl tekshiriladi va ro‘yxatga qo‘shiladi — tiklash alohida tasdiqlanadi.') %></p>
+        <input class="input" type="file" name="file" accept=".zip" required aria-label="<%= __('Zaxira fayli') %>">
+        <button class="btn btn-soft mt" type="submit"><%= __('Yuklash va tekshirish') %></button>
+      </div>
+    </form>
+
+    <div class="panel">
+      <div class="panel-head"><h3><%- h.icon('telegram', 16) %> <%= __('Telegram bot') %></h3>
+        <span class="badge <%= tg.configured ? (tg.error ? 'bad' : tg.polling ? 'good' : 'warn') : 'muted' %>"><%= !tg.configured ? __('Sozlanmagan') : tg.error ? __('Xato') : tg.polling ? __('Ishlayapti') : __('Ishga tushmoqda') %></span></div>
+      <div class="panel-body small">
+        <% if (tg.configured) { %>
+        <dl class="kv" style="grid-template-columns:1fr auto">
+          <dt><%= __('Bot') %></dt><dd><%= tg.username ? '@' + tg.username : '—' %></dd>
+          <dt><%= __('Ulangan foydalanuvchilar') %></dt><dd><%= tg.linked %></dd>
+          <dt><%= __('Yuborilgan (7 kun)') %></dt><dd><%= tg.sent %></dd>
+          <dt><%= __('Navbatda') %></dt><dd><%= tg.pending %></dd>
+          <dt><%= __('Yuborilmagan (7 kun)') %></dt><dd><%= tg.failed %></dd>
+        </dl>
+        <% if (tg.error) { %><p class="tone-bad mt"><%= __(tg.error) %></p><% } %>
+        <% if (!cfg.appUrl) { %><p class="muted mt"><%= __('Xabarlarga tizim havolasi qo‘shilishi uchun .env faylida APP_URL ni ko‘rsating.') %></p><% } %>
+        <% } else { %>
+        <ol class="tg-steps">
+          <li><%= __('Telegram’da @BotFather orqali yangi bot yarating va tokenni oling.') %></li>
+          <li><%= __('.env fayliga TELEGRAM_BOT_TOKEN=… qatorini qo‘shing.') %></li>
+          <li><%= __('Serverni qayta ishga tushiring.') %></li>
+        </ol>
+        <% } %>
+        <p class="muted mt"><%= __('Muddat eslatmalari har kuni {t} da yuboriladi.', { t: cfg.reminderTime }) %></p>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('../partials/foot') %>

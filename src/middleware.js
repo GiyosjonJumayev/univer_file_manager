@@ -65,6 +65,8 @@ const locals = wrap(async (req, res, next) => {
   };
   res.locals.allowRegistration = config.allowRegistration;
   res.locals.pendingUsers = 0;
+  res.locals.unreadNotes = 0;
+  res.locals.pendingDeadlines = 0;
   if (u) {
     res.locals.years = await repo.allYears();
     let year = null;
@@ -80,6 +82,9 @@ const locals = wrap(async (req, res, next) => {
         : await get("SELECT COUNT(*) AS n FROM users WHERE status = 'pending' AND department_id = ?", u.department_id || 0);
       res.locals.pendingUsers = r.n;
     }
+    // O'qilmagan bildirishnomalar va bajarilmagan muddatlar (menyu uchun)
+    res.locals.unreadNotes = (await get('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL', u.id)).n;
+    res.locals.pendingDeadlines = req.method === 'GET' ? await require('./lib/deadlines').pendingCount(u) : 0;
     // Sillabus/fan dasturi yetishmaydigan fanlar soni (o'qituvchi uchun — o'z fanlari, mudir uchun — kafedra fanlari)
     res.locals.missingDocs = 0;
     if (perms.hasOwnWork(u) && u.department_id) {

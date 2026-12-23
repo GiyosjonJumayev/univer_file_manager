@@ -87,10 +87,24 @@ const LOG_ACTIONS = {
   plan_submit: 'Ish reja yuborildi', plan_review: 'Ish reja ko‘rildi', plan_sync: 'Kalendardan to‘ldirildi',
   calendar: 'Kalendar reja', calendar_copy: 'Kalendar nusxasi', calendar_delete: 'Kalendar o‘chirildi',
   work: 'Ish', work_delete: 'Ish o‘chirildi', work_review: 'Ish tekshirildi', download: 'Yuklab olish', pdf: 'PDF', excel: 'Excel',
+  deadline: 'Muddat', deadline_delete: 'Muddat o‘chirildi', deadline_remind: 'Eslatma yuborildi',
+  telegram_link: 'Telegram ulandi', telegram_unlink: 'Telegram uzildi',
+  backup: 'Zaxira nusxa', backup_download: 'Zaxira yuklab olindi', backup_delete: 'Zaxira o‘chirildi', backup_restore: 'Zaxiradan tiklandi',
 };
+
+/** Muddat turlari: tizim bajarilganini o'zi tekshiradi ("boshqa"dan tashqari) */
+const DEADLINE_KINDS = {
+  sillabus: 'Sillabus yuklash',
+  fan_dasturi: 'Fan dasturi yuklash',
+  ish_reja: 'Shaxsiy ish rejani yuborish',
+  kalendar_reja: 'Kalendar rejalarni tuzish',
+  boshqa: 'Boshqa topshiriq',
+};
+const REMIND_DAYS = [14, 7, 3, 1, 0];
 
 module.exports = {
   LOG_ACTIONS,
   ROLES, LOAD_TYPES, LOAD_CODES, LOAD_COLUMNS, SEMESTERS, LESSON_TYPES, SECTIONS, KIND_LABELS, WORK_STATUS,
   REVIEW_STATUS, LEVELS, INDEXING, PLAN_STATUS, GROUP_FORMS, POSITIONS, ROMAN, SUBJECT_DOCS, DOC_LANGS, DOC_LANG_SHORT, DEPT_DOC_CATEGORIES,
+  DEADLINE_KINDS, REMIND_DAYS,
 };

@@ -4,6 +4,8 @@ const { all, get, run, insert, update, tx } = require('../db');
 const repo = require('../lib/repo');
 const perms = require('../lib/perms');
 const sec = require('../lib/security');
+const notify = require('../lib/notify');
+const deadlines = require('../lib/deadlines');
 const h = require('../lib/helpers');
 const { Form } = require('../lib/form');
 const { wrap, intId } = require('../middleware');
@@ -203,6 +205,11 @@ r.post('/oquv/ish-reja/:tid/yuborish', wrap(async (req, res) => {
     const p = await ensurePlan(teacher.id, year.id);
     await update('personal_plans', p.id, { status: 'submitted', updated_at: new Date() });
     await sec.log(req, 'plan_submit', `Ish reja ko‘rib chiqishga yuborildi (${year.name})`);
+    await notify.safeNotify((await notify.deptManagers(teacher.department_id)).filter((id) => id !== teacher.id), {
+      kind: 'plan_submitted', text: '{name} shaxsiy ish rejasini tasdiqlash uchun yubordi ({year}).',
+      vars: { name: teacher.full_name, year: year.name }, url: `/oquv/ish-reja/${teacher.id}`,
+    });
+    deadlines.invalidate(teacher.id);
     req.flash('success', 'Ish reja ko‘rib chiqish uchun yuborildi.');
   }
   res.redirect(`/oquv/ish-reja/${teacher.id}`);
@@ -218,6 +225,12 @@ r.post('/oquv/ish-reja/:tid/korib-chiqish', wrap(async (req, res) => {
     status: decision, review_comment: String(req.body.comment || '').slice(0, 1000), reviewed_by: req.user.id, reviewed_at: new Date(),
   });
   await sec.log(req, 'plan_review', `Ish reja ${decision === 'approved' ? 'tasdiqlandi' : 'qaytarildi'}: ${teacher.full_name} (${year.name})`);
+  const comment = String(req.body.comment || '').trim().slice(0, 300);
+  await notify.safeNotify(teacher.id, decision === 'approved'
+    ? { kind: 'plan_approved', text: 'Shaxsiy ish rejangiz tasdiqlandi ({year}).', vars: { year: year.name }, url: `/oquv/ish-reja/${teacher.id}` }
+    : { kind: 'plan_returned', text: comment ? 'Shaxsiy ish rejangiz qaytarildi ({year}). Izoh: {comment}' : 'Shaxsiy ish rejangiz qaytarildi ({year}).',
+      vars: { year: year.name, comment }, url: `/oquv/ish-reja/${teacher.id}` });
+  deadlines.invalidate(teacher.id);
   req.flash('success', decision === 'approved' ? 'Ish reja tasdiqlandi.' : 'Ish reja o‘qituvchiga qaytarildi.');
   res.redirect(`/oquv/ish-reja/${teacher.id}`);
 }));

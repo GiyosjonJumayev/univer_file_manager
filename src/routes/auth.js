@@ -2,6 +2,7 @@
 const express = require('express');
 const { get, all, run, insert, update } = require('../db');
 const sec = require('../lib/security');
+const notify = require('../lib/notify');
 const { Form } = require('../lib/form');
 const { requireAuth, wrap, safeNext } = require('../middleware');
 const { POSITIONS } = require('../constants');
@@ -145,6 +146,10 @@ r.post('/royxatdan-otish', wrap(async (req, res) => {
     throw e;
   }
   await sec.log(req, 'register', `Ro‘yxatdan o‘tish arizasi: ${f.data.full_name} (${username})`, id);
+  await notify.safeNotify(await notify.deptManagers(Number(f.data.department_id), { includeAdmins: true }), {
+    kind: 'registration', text: 'Yangi ro‘yxatdan o‘tish arizasi: {name}. Tasdiqlash yoki rad etish kerak.', vars: { name: f.data.full_name },
+    url: '/boshqaruv/foydalanuvchilar?status=pending',
+  });
   res.render('auth/register', { values: {}, errors: {}, departments, positions: POSITIONS, done: true });
 }));
 
@@ -172,14 +177,17 @@ r.post('/parol', requireAuth, wrap(async (req, res) => {
   res.redirect('/');
 }));
 
-r.get('/profil', requireAuth, (req, res) => res.render('auth/profile', { values: req.user, errors: {}, positions: POSITIONS }));
+const profileTelegram = (req) => require('./notifications').profileTelegram(req);
+r.get('/profil', requireAuth, wrap(async (req, res) => {
+  res.render('auth/profile', { values: req.user, errors: {}, positions: POSITIONS, tg: await profileTelegram(req) });
+}));
 
 r.post('/profil', requireAuth, wrap(async (req, res) => {
   // F.I.Sh., lavozim va ilmiy daraja faqat administrator yoki kafedra mudiri tomonidan o'zgartiriladi
   const f = new Form(req.body);
   f.str('phone', { max: 30 });
   f.email('email');
-  if (!f.ok) return res.status(400).render('auth/profile', { values: { ...req.user, ...f.data }, errors: f.errors, positions: POSITIONS });
+  if (!f.ok) return res.status(400).render('auth/profile', { values: { ...req.user, ...f.data }, errors: f.errors, positions: POSITIONS, tg: await profileTelegram(req) });
   await update('users', req.user.id, f.data);
   req.flash('success', 'Profil ma’lumotlari saqlandi.');
   res.redirect('/profil');
