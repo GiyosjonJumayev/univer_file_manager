@@ -1,0 +1,128 @@
+<%- include('../partials/head', { title: __('Shaxsiy ish reja'), sectionClass: 'sec-oquv' }) %>
+<div class="page-head">
+  <div>
+    <% if (!isOwn) { %><div class="crumbs"><a href="/kuzatuv"><%= __('Kuzatuv') %></a> / <a href="/oqituvchilar/<%= teacher.id %>"><%= teacher.short_name %></a></div><% } %>
+    <h1><%= __('Shaxsiy ish reja') %></h1>
+    <p class="sub"><%= __('{0}, {1}, {2} stavka. {3} o‘quv yili.', { 0: teacher.full_name, 1: (teacher.position || __('o‘qituvchi')).toLowerCase(), 2: h.num(teacher.rate), 3: year.name }) %></p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/oquv/ish-reja/<%= teacher.id %>/pdf?view=1" target="_blank" rel="noopener"><%- h.icon('eye', 16) %> <%= __('Ko‘rish') %></a>
+    <a class="btn btn-primary" href="/oquv/ish-reja/<%= teacher.id %>/pdf"><%- h.icon('download', 16) %> <%= __('PDF hisobot') %></a>
+  </div>
+</div>
+
+<% if (locked) { %><div class="callout mb"><%- h.icon('lock', 18) %><div><%= __(role.mudir ? 'Ish reja tasdiqlangan. Yuklamani o‘zgartirish uchun administratorga murojaat qiling. O‘quv-uslubiy, ilmiy va ma’naviy ishlarning bajarilishini kiritishda davom etishingiz mumkin.' : 'Ish reja kafedra mudiri tomonidan tasdiqlangan. Yuklamani o‘zgartirish uchun mudirga murojaat qiling. O‘quv-uslubiy, ilmiy va ma’naviy ishlarning bajarilishini kiritishda davom etishingiz mumkin.', { }) %></div></div><% } %>
+<% if (year.is_closed) { %><div class="callout warn mb"><%- h.icon('lock', 18) %><div><%= __('{0} o‘quv yili yakunlangan. Ma’lumotlar yakuniy holatda — faqat ko‘rish va PDF yuklab olish mumkin.', { 0: year.name }) %></div></div><% } %>
+
+<div class="panel mb">
+  <div class="status-strip">
+    <%- include('../partials/plan_status', { plan }) %>
+    <div class="top-spacer"></div>
+    <span class="small muted"><%= plan && plan.protocol_no ? `Kafedra yig‘ilishi: ${h.fmtDate(plan.protocol_date)}, ${plan.protocol_no}-sonli bayonnoma` : __('Bayonnoma ma’lumotlari kiritilmagan') %></span>
+    <% if (canEdit || canReview) { %><a class="btn btn-sm" href="/oquv/ish-reja/<%= teacher.id %>/rekvizit"><%- h.icon('edit', 15) %> <%= __('Rekvizitlar va xulosa') %></a><% } %>
+    <% if (isOwn && canEdit && (!plan || ['draft', 'returned'].includes(plan.status))) { %>
+    <form method="post" action="/oquv/ish-reja/<%= teacher.id %>/yuborish" class="inline" data-confirm="<%= __('Ish rejani kafedra mudiriga tasdiqlash uchun yuborasizmi?') %>"><input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-sm btn-primary" type="submit"><%- h.icon('send', 15) %> <%= __('Mudirga yuborish') %></button></form>
+    <% } %>
+  </div>
+  <% if (canReview) { %>
+  <form method="post" action="/oquv/ish-reja/<%= teacher.id %>/korib-chiqish" class="filters" style="border-top:1px solid var(--line-2);border-bottom:0">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <span class="label" style="margin:0"><%= __('Mudir qarori:') %></span>
+    <select name="decision" class="input select" style="min-width:150px"><option value="approved"><%= __('Tasdiqlash') %></option><option value="returned"><%= __('Qaytarish') %></option></select>
+    <div class="search"><input name="comment" class="input" style="padding-left:11px" maxlength="1000" placeholder="<%= __('Izoh (ixtiyoriy)') %>" value="<%= plan ? plan.review_comment : '' %>"></div>
+    <button class="btn btn-primary btn-sm" type="submit"><%= __('Saqlash') %></button>
+  </form>
+  <% } %>
+</div>
+
+<div class="panel mb">
+  <div class="panel-head">
+    <div><h2><%= __('1. O‘quv ishlari') %></h2><span class="hint"><%= __('r — reja bo‘yicha, h — haqiqatda bajarilgan soat.') + (hiddenTypes ? ' ' + __('Bo‘sh yuklama turlari ({n} ta) yashirilgan, PDF da to‘liq chiqadi.', { n: hiddenTypes }) : '') %></span></div>
+    <% if (canEdit) { %>
+    <div class="actions">
+      <form method="post" action="/oquv/ish-reja/<%= teacher.id %>/kalendardan" class="inline" data-confirm="<%= __('Ma’ruza va amaliy mashg‘ulotlarning haqiqiy soatlari kalendar rejalardagi o‘tilgan soatlar bilan almashtiriladi. Davom etasizmi?') %>">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-sm" type="submit" title="<%= __('Ma’ruza — oqim bo‘yicha, amaliy — guruhlar yig‘indisi') %>"><%- h.icon('refresh', 15) %> <%= __('Kalendar rejadan to‘ldirish') %></button></form>
+      <a class="btn btn-sm btn-primary" href="/oquv/yuklama/<%= teacher.id %>/yangi"><%- h.icon('plus', 15) %> <%= __('Fan qo‘shish') %></a>
+    </div>
+    <% } %>
+  </div>
+  <div class="table-wrap">
+    <table class="load">
+      <thead>
+        <tr>
+          <th rowspan="2">№</th><th rowspan="2"><%= __('Fan nomi') %></th><th rowspan="2"><%= __('Guruh(lar)') %></th>
+          <th rowspan="2" class="vert"><span><%= __('Kurs') %></span></th><th rowspan="2" class="vert"><span><%= __('Talabalar soni') %></span></th><th rowspan="2" class="vert"><span><%= __('Akademguruhlar') %></span></th>
+          <% loadTypes.forEach(([c, l]) => { %><th colspan="2" class="vert"><span><%= l %></span></th><% }) %>
+          <th colspan="2" class="vert"><span><b><%= __('Hammasi') %></b></span></th>
+          <% if (canEdit) { %><th rowspan="2"></th><% } %>
+        </tr>
+        <tr><% loadTypes.forEach(() => { %><th><%= __('r') %></th><th><%= __('h') %></th><% }) %><th><%= __('r') %></th><th><%= __('h') %></th></tr>
+      </thead>
+      <tbody>
+      <% blocks.forEach((b) => { %>
+        <tr class="sem-row"><td colspan="40"><%= C.SEMESTERS[b.sem] %></td></tr>
+        <% b.rows.forEach((l, i) => { %>
+        <tr>
+          <td><%= i + 1 %>.</td>
+          <td class="subj"><%= l.subject_name %><% if (l.note) { %><div class="small muted"><%= l.note %></div><% } %></td>
+          <td class="grp"><%= l.display_groups %></td>
+          <td><%= l.course || '' %></td><td><%= l.student_count || '' %></td><td><%= l.academic_groups || '' %></td>
+          <% loadTypes.forEach(([c]) => { %><td class="r"><%= h.num(l[c + '_r']) %></td><td class="h"><%= h.num(l[c + '_h']) %></td><% }) %>
+          <td class="r hl"><%= h.num(l.total_r) %></td><td class="h hl"><%= h.num(l.total_h) %></td>
+          <% if (canEdit) { %><td class="act">
+            <a class="btn btn-xs btn-ghost" href="/oquv/yuklama/tahrir/<%= l.id %>" title="<%= __('Tahrirlash') %>"><%- h.icon('edit', 14) %></a>
+            <form method="post" action="/oquv/yuklama/ochirish/<%= l.id %>" class="inline" data-confirm="<%= __('«{0}» qatorini o‘chirasizmi?', { 0: l.subject_name }) %>"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-xs btn-ghost btn-danger" type="submit" title="<%= __('O‘chirish') %>"><%- h.icon('trash', 14) %></button></form>
+          </td><% } %>
+        </tr>
+        <% }) %>
+        <% if (!b.rows.length) { %><tr><td colspan="40" class="muted" style="text-align:left;padding:12px"><%= __('Bu semestr uchun yuklama kiritilmagan.') %><% if (canEdit) { %> <a href="/oquv/yuklama/<%= teacher.id %>/yangi?semester=<%= b.sem %>"><%= __('Fan qo‘shish') %></a><% } %></td></tr><% } %>
+        <tr class="tot-row">
+          <td colspan="6" style="text-align:left"><%= __('{0} semestr bo‘yicha jami', { 0: b.sem === 1 ? 'I' : __('II') }) %></td>
+          <% loadTypes.forEach(([c]) => { %><td><%= h.num(b.totals[c].r) %></td><td><%= h.num(b.totals[c].h) %></td><% }) %>
+          <td><%= h.num(b.total_r) %></td><td><%= h.num(b.total_h) %></td><% if (canEdit) { %><td></td><% } %>
+        </tr>
+      <% }) %>
+        <tr class="year-row">
+          <td colspan="6" style="text-align:left"><%= __('Jami yillik') %></td>
+          <% loadTypes.forEach(([c]) => { %><td><%= h.num(yearTotals[c].r) %></td><td><%= h.num(yearTotals[c].h) %></td><% }) %>
+          <td><%= h.num(yearTotalR) %></td><td><%= h.num(yearTotalH) %></td><% if (canEdit) { %><td></td><% } %>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="grid grid-3 mb">
+  <% sections.forEach((s, i) => { %>
+  <div class="panel sec-<%= s.key %>">
+    <div class="panel-head"><h3><%= i + 2 %>. <%= s.label %></h3><a class="btn btn-xs btn-soft" href="/ishlar/<%= s.key %><%= isOwn ? '' : '?teacher=' + teacher.id %>"><%= __('Boshqarish') %></a></div>
+    <% if (s.items.length) { %>
+    <ul class="list">
+      <% s.items.slice(0, 6).forEach((w) => { %>
+      <li><div class="grow"><a class="t" href="/ish/<%= w.id %>"><%= w.title %></a><span class="s"><%= w.kind_label %><%= w.is_unplanned ? ', rejadan tashqari' : '' %></span></div>
+        <% if (w.is_done) { %><span class="badge good"><%= __('Bajarildi') %></span><% } else { %><span class="badge"><%= C.WORK_STATUS[w.status] %></span><% } %></li>
+      <% }) %>
+    </ul>
+    <% if (s.items.length > 6) { %><div class="panel-body small muted" style="padding-top:0"><%= __('va yana {0} ta', { 0: s.items.length - 6 }) %></div><% } %>
+    <% } else { %><div class="panel-body small muted"><%= __('Hali ish kiritilmagan.') %></div><% } %>
+  </div>
+  <% }) %>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h2><%= __('5. O‘quv yili davomida bajargan ishlari') %></h2><span class="hint"><%= __('Yuklama soatda, qolganlari rejalashtirilgan ishlar soniga nisbatan') %></span></div>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th><%= __('Faoliyat turi') %></th><th class="num"><%= __('O‘quv yuklama, soat') %></th><th class="num"><%= __('O‘quv-uslubiy') %></th><th class="num"><%= __('Ilmiy-tadqiqot') %></th><th class="num"><%= __('Ma’naviy-ma’rifiy') %></th></tr></thead>
+    <tbody>
+      <tr><td><%= __('Reja') %></td><td class="num"><%= h.numz(summary.load.plan) %></td><td class="num"><%= summary.uslubiy.plan %></td><td class="num"><%= summary.ilmiy.plan %></td><td class="num"><%= summary.manaviy.plan %></td></tr>
+      <tr><td><%= __('Haqiqat') %></td><td class="num"><%= h.numz(summary.load.fact) %></td><td class="num"><%= summary.uslubiy.fact %></td><td class="num"><%= summary.ilmiy.fact %></td><td class="num"><%= summary.manaviy.fact %></td></tr>
+    </tbody>
+    <tfoot><tr><td><%= __('Bajarilishi, %') %></td>
+      <% [summary.load.pct, summary.uslubiy.pct, summary.ilmiy.pct, summary.manaviy.pct].forEach((p) => { %><td class="num"><span class="pct <%= h.pctTone(p) %>"><%= h.pctStr(p) %>%</span></td><% }) %>
+    </tr></tfoot>
+  </table></div>
+  <% if (plan && plan.conclusion) { %><div class="panel-body" style="border-top:1px solid var(--line-2)"><span class="label"><%= __('Kafedra yig‘ilishining xulosasi') %></span><%= plan.conclusion %></div><% } %>
+</div>
+<%- include('../partials/foot') %>

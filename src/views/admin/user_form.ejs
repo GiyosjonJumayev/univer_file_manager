@@ -1,0 +1,48 @@
+<%- include('../partials/head', { title: __('Foydalanuvchi') }) %>
+<div class="page-head"><div>
+  <div class="crumbs"><a href="/boshqaruv/foydalanuvchilar"><%= __('Foydalanuvchilar') %></a></div>
+  <h1><%= target ? target.full_name : __('Yangi foydalanuvchi') %></h1>
+  <p class="sub"><% if (target) { %><%= __('Login:') %> <code><%= target.username %></code>. <% } %><%= __('Rol huquqlarni belgilaydi: o‘qituvchi o‘z ishlarini yuritadi, kafedra mudiri kafedra ishlarini tekshiradi va tasdiqlaydi, o‘quv bo‘limi barcha kafedralarning yakuniy natijalarini ko‘radi.') %></p>
+</div></div>
+<form method="post" class="panel" style="max-width:860px" novalidate autocomplete="off">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="form-section">
+    <h3><%= __('Shaxsiy ma’lumotlar') %></h3>
+    <div class="form-grid">
+      <%- include('../partials/field', { f: { name: 'full_name', label: __('F.I.Sh.'), required: true, value: values.full_name, error: errors.full_name, span: true } }) %>
+      <%- include('../partials/field', { f: { name: 'position', label: __('Lavozimi'), value: values.position, error: errors.position, list: 'positions' } }) %>
+      <%- include('../partials/field', { f: { name: 'degree', label: __('Ilmiy darajasi va unvoni'), value: values.degree, error: errors.degree } }) %>
+      <%- include('../partials/field', { f: { name: 'rate', label: __('Stavka'), type: 'number', step: '0.05', min: 0.1, max: 2, value: values.rate, error: errors.rate } }) %>
+      <%- include('../partials/field', { f: { name: 'phone', label: __('Telefon'), value: values.phone, error: errors.phone } }) %>
+      <%- include('../partials/field', { f: { name: 'email', label: 'E-pochta', type: 'email', value: values.email, error: errors.email } }) %>
+    </div>
+  </div>
+  <div class="form-section">
+    <h3><%= __('Tizimga kirish va huquqlar') %></h3>
+    <div class="form-grid">
+      <%- include('../partials/field', { f: { name: 'username', label: __('Login'), required: true, value: values.username, error: errors.username, autocomplete: 'off' } }) %>
+      <% const pm = values.password_mode || (target ? 'keep' : 'auto'); %>
+      <div class="field span-2 pw-modes">
+        <label><%= __('Parol') %><% if (!target) { %><span class="req" aria-hidden="true">*</span><% } %></label>
+        <div class="choice-row" role="radiogroup">
+          <% if (target) { %><label class="choice"><input type="radio" name="password_mode" value="keep" <%= pm === 'keep' ? 'checked' : '' %>><span><b><%= __('O‘zgartirmaslik') %></b><small><%= __('Joriy parol saqlanadi') %></small></span></label><% } %>
+          <label class="choice"><input type="radio" name="password_mode" value="auto" <%= pm === 'auto' ? 'checked' : '' %>><span><b><%= __('Avtomatik yaratish') %></b><small><%= __('Kuchli parol — saqlangach ko‘rsatiladi') %></small></span></label>
+          <label class="choice"><input type="radio" name="password_mode" value="manual" <%= pm === 'manual' ? 'checked' : '' %>><span><b><%= __('O‘zim kiritaman') %></b><small><%= __('Kamida 8 belgi') %></small></span></label>
+        </div>
+        <div class="pw-manual">
+          <div class="input-ic"><%- h.icon('lock', 17) %><input class="input" type="password" id="id_password" name="password" autocomplete="new-password" placeholder="<%= __('Vaqtinchalik parol') %>" data-pw-meter="pwm">
+            <button type="button" class="pw-toggle" data-pw-toggle="id_password" aria-label="<%= __('Parolni ko‘rsatish') %>"><%- h.icon('eye', 17) %></button></div>
+          <div class="pw-meter" id="pwm"><i></i></div>
+        </div>
+        <div class="help"><%= __('Berilgan parol vaqtinchalik: foydalanuvchi birinchi kirishda uni o‘zi almashtiradi. Shu paytgacha administrator uni «Kirish ma’lumotlari» sahifasida ko‘ra oladi; foydalanuvchi o‘z parolini qo‘ygach, uni hech kim ko‘ra olmaydi.') %></div>
+        <% if (errors.password) { %><ul class="errorlist"><li><%= __(errors.password) %></li></ul><% } %>
+      </div>
+      <%- include('../partials/field', { f: { name: 'role', label: __('Rol'), type: 'select', required: true, empty: false, value: values.role, error: errors.role, options: Object.entries(roles) } }) %>
+      <%- include('../partials/field', { f: { name: 'department_id', label: __('Kafedra'), type: 'select', value: values.department_id, error: errors.department_id, options: departments.map((d) => [d.id, d.name]), empty: role.admin ? '— kafedrasiz —' : false } }) %>
+      <%- include('../partials/field', { f: { name: 'status', label: __('Holati'), type: 'select', empty: false, value: values.status, error: errors.status, options: [['active', 'Faol'], ['pending', 'Ariza (tasdiq kutmoqda)'], ['blocked', 'Bloklangan']] } }) %>
+    </div>
+  </div>
+  <div class="form-actions"><button class="btn btn-primary" type="submit"><%= __('Saqlash') %></button>
+    <% if (target && target.id !== user.id) { %><a class="btn" href="/boshqaruv/foydalanuvchilar/<%= target.id %>/kirish"><%- h.icon('lock', 15) %> <%= __('Kirish ma’lumotlari') %></a><% } %><a class="btn btn-ghost" href="/boshqaruv/foydalanuvchilar"><%= __('Bekor qilish') %></a></div>
+</form>
+<%- include('../partials/foot') %>

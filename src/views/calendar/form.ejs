@@ -1,0 +1,67 @@
+<%- include('../partials/head', { title: __('Kalendar reja'), sectionClass: 'sec-oquv' }) %>
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="/oquv/kalendar"><%= __('Kalendar rejalar') %></a><% if (!creating) { %> / <a href="/oquv/kalendar/<%= plan.id %>"><%= plan.subject_name %>, <%= plan.group_name %></a><% } %></div>
+    <h1><%= creating ? 'Yangi kalendar reja' : __('Kalendar rejani tahrirlash') %></h1>
+    <p class="sub"><%= __('{0}, {1} o‘quv yili.{2}', { 0: teacher.full_name, 1: year.name, 2: creating ? ' Bir nechta guruh tanlasangiz, har biri uchun alohida kalendar reja yaratiladi.' : '' }) %></p>
+  </div>
+</div>
+<form method="post" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="panel mb">
+    <% if (topicErrors.length) { %><div class="nonfield" style="margin:18px 18px 0"><%= topicErrors.join(' ') %></div><% } %>
+    <div class="form-section">
+      <h3><%= __('Fan va guruh') %></h3>
+      <div class="form-grid">
+        <div>
+          <%- include('../partials/field', { f: { name: 'subject_id', label: __('Fan'), type: 'select', required: true, value: values.subject_id, options: subjects.map((s) => [s.id, s.name]), error: errors.subject_id } }) %>
+          <div class="form-grid">
+            <%- include('../partials/field', { f: { name: 'lesson_type', label: __('Mashg‘ulot turi'), type: 'select', required: true, empty: false, value: values.lesson_type, options: Object.entries(lessonTypes), error: errors.lesson_type } }) %>
+            <%- include('../partials/field', { f: { name: 'semester', label: __('Semestr'), type: 'select', required: true, empty: false, value: values.semester, options: Object.entries(semesters), error: errors.semester } }) %>
+            <%- include('../partials/field', { f: { name: 'allocated_hours', label: __('Ajratilgan soat'), type: 'number', min: 0, value: values.allocated_hours, error: errors.allocated_hours, help: __('Bo‘sh bo‘lsa mavzular soati yig‘indisi olinadi') } }) %>
+            <%- include('../partials/field', { f: { name: 'semester_label', label: __('Semestr belgisi'), value: values.semester_label, error: errors.semester_label, placeholder: 'VII-semestr', help: __('Bo‘sh bo‘lsa kurs bo‘yicha hisoblanadi') } }) %>
+          </div>
+          <%- include('../partials/field', { f: { name: 'faculty', label: __('Fakultet'), value: values.faculty, error: errors.faculty, help: __('Bo‘sh qoldirilsa guruh fakulteti olinadi') } }) %>
+          <% if (typeof reviewer !== 'undefined' && reviewer) { %>
+            <%- include('../partials/field', { f: { name: 'head_conclusion', label: __('Kafedra mudiri xulosasi'), type: 'textarea', value: values.head_conclusion, error: errors.head_conclusion, help: __('PDF da «Kalendar rejaning bajarilishi haqida kafedra mudiri xulosasi» qismida chiqadi') } }) %>
+          <% } %>
+        </div>
+        <div>
+          <% if (creating) { %>
+            <%- include('../partials/field', { f: { name: 'group_ids', label: __('Guruh(lar)'), type: 'select', multiple: true, size: 9, required: true, value: (values.group_ids || []).map(String), options: groups.map((g) => [g.id, g.name + ' (' + __('{n}-kurs', { n: g.course }) + ')']), error: errors.group_ids, help: __('Ctrl (Mac: ⌘) bilan bir nechta guruh tanlang') } }) %>
+            <%- include('../partials/field', { f: { name: 'copy_from', label: __('Mavzularni nusxalash'), type: 'select', value: values.copy_from, empty: __('— yangi mavzular kiritaman —'), options: copySources.map((p) => [p.id, `${p.subject_name} — ${p.group_name} (${lessonTypes[p.lesson_type]})`]), help: __('Mavzular ro‘yxati bo‘sh bo‘lsa, tanlangan rejadagi mavzular olinadi') } }) %>
+          <% } else { %>
+            <div class="field"><span class="label"><%= __('Guruh') %></span><div class="input" style="background:var(--surface-2)"><%= plan.group_name %></div><div class="help"><%= __('Boshqa guruh uchun «Boshqa guruhlarga nusxa olish» tugmasidan foydalaning.') %></div></div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" data-topics data-next="<%= topics.length %>">
+    <div class="panel-head">
+      <div><h2><%= __('Mavzular') %></h2><span class="hint"><span data-topic-count>0</span> <%= __('ta mavzu, reja bo‘yicha jami') %> <b data-topic-total>0</b> <%= __('soat') %></span></div>
+      <div class="actions"><button type="button" class="btn btn-sm btn-primary" data-add-topic><%- h.icon('plus', 15) %> <%= __('Mavzu qo‘shish') %></button></div>
+    </div>
+    <details class="form-section" style="background:var(--surface-2)">
+      <summary style="cursor:pointer;font-weight:600"><%= __('Mavzularni matndan tez kiritish') %></summary>
+      <p class="lead mt"><%= __('Har bir qatorga bitta mavzu yozing. Bo‘sh joy yoki «-» bilan boshlangan qatorlar oldingi mavzuning mazmuni sifatida qo‘shiladi. Soatni « | 4» ko‘rinishida qator oxirida ko‘rsatish mumkin.') %></p>
+      <textarea id="bulk-topics" class="input textarea" rows="6" placeholder="<%= __('1. Kirish. Fanning maqsadi va vazifalari | 2 - Asosiy tushunchalar, fanning rivojlanish tarixi 2. Ma’lumotlar modellari | 2') %>"></textarea>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:10px">
+        <label class="small" for="bulk-hours"><%= __('Standart soat') %></label><input id="bulk-hours" type="number" class="input num" value="2" min="1" style="width:70px">
+        <button type="button" class="btn btn-sm" data-bulk-apply><%= __('Ro‘yxatga qo‘shish') %></button>
+      </div>
+    </details>
+    <div class="trow head"><div>№</div><div><%= __('Mavzu nomi va mazmuni') %></div><div><%= __('Reja, soat') %></div><div><%= __('Amalda, soat') %></div><div><%= __('O‘tilgan sana') %></div><div></div></div>
+    <div data-rows>
+      <% topics.forEach((t, i) => { %><%- include('_topic_row', { t, i }) %><% }) %>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit"><%= creating ? 'Kalendar rejani yaratish' : __('O‘zgarishlarni saqlash') %></button>
+      <button type="button" class="btn" data-add-topic><%- h.icon('plus', 15) %> <%= __('Mavzu qo‘shish') %></button>
+      <a class="btn btn-ghost" href="<%= creating ? '/oquv/kalendar' : '/oquv/kalendar/' + plan.id %>"><%= __('Bekor qilish') %></a>
+    </div>
+  </div>
+</form>
+<template id="empty-topic"><%- include('_topic_row', { t: {}, i: '__i__' }) %></template>
+<%- include('../partials/foot') %>

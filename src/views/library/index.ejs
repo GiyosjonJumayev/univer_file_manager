@@ -1,0 +1,43 @@
+<%- include('../partials/head', { title: __('Elektron kutubxona') }) %>
+<div class="page-head"><div>
+  <h1><%= __('Elektron kutubxona') %></h1>
+  <p class="sub"><%= __('Kafedra o‘qituvchilari yuklagan darslik, qo‘llanma, monografiya, maqola va boshqa materiallar — {0} ta fayl.', { 0: total }) %></p>
+</div></div>
+<div class="panel">
+  <div class="filters" style="padding-bottom:0;border:0">
+    <div class="chips">
+      <a class="chip <%= !section ? 'on' : '' %>" href="<%= h.qs(query, { section: '', kind: '' }) %>"><%= __('Barchasi') %> <span class="n"><%= total %></span></a>
+      <% Object.entries(C.SECTIONS).forEach(([k, s]) => { %><a class="chip sec-<%= k %> <%= section === k ? 'on' : '' %>" href="<%= h.qs(query, { section: k, kind: '' }) %>"><%= s.label %> <span class="n"><%= counts[k] || 0 %></span></a><% }) %>
+    </div>
+  </div>
+  <form class="filterbar" method="get" role="search">
+    <% if (section) { %><input type="hidden" name="section" value="<%= section %>"><% } %>
+    <div class="search"><%- h.icon('search', 16) %><input class="input" type="search" name="q" value="<%= q %>" maxlength="100" placeholder="<%= __('Nomi, muallif, hammuallif, nashr bo‘yicha qidirish') %>" aria-label="<%= __('Qidirish') %>"></div>
+    <label class="fsel"><span><%= __('Turi') %></span><select name="kind" class="input select" data-autosubmit><option value=""><%= __('Barcha turlar') %></option><% Object.entries(C.SECTIONS).filter(([k]) => !section || k === section).forEach(([, s]) => s.kinds.forEach(([v, l]) => { %><option value="<%= v %>" <%= kind === v ? 'selected' : '' %>><%= l %></option><% })) %></select></label>
+    <label class="fsel"><span><%= __('Muallif') %></span><select name="author" class="input select" data-autosubmit><option value=""><%= __('Barcha mualliflar') %></option><% authors.forEach((a) => { %><option value="<%= a.id %>" <%= author === a.id ? 'selected' : '' %>><%= h.shortName(a.full_name) %></option><% }) %></select></label>
+    <label class="fsel fsel-sm"><span><%= __('O‘quv yili') %></span><select name="y" class="input select" data-autosubmit><option value=""><%= __('Barcha yillar') %></option><% years.forEach((yy) => { %><option value="<%= yy.id %>" <%= year === yy.id ? 'selected' : '' %>><%= yy.name %></option><% }) %></select></label>
+    <% if (departments) { %><label class="fsel"><span><%= __('Kafedra') %></span><select name="dept" class="input select" data-autosubmit><option value=""><%= __('Barcha kafedralar') %></option><% departments.forEach((d) => { %><option value="<%= d.id %>" <%= dept === d.id ? 'selected' : '' %>><%= d.short_name || d.name %></option><% }) %></select></label><% } %>
+    <label class="fsel fsel-sm"><span><%= __('Nashr tili') %></span><select name="lang" class="input select" data-autosubmit><option value=""><%= __('Hammasi') %></option><% Object.entries(C.DOC_LANGS).forEach(([k, v]) => { %><option value="<%= k %>" <%= lang === k ? 'selected' : '' %>><%= v %></option><% }) %></select></label>
+    <label class="fsel"><span><%= __('Saralash') %></span><select name="sort" class="input select" data-autosubmit><option value="new" <%= sort === 'new' ? 'selected' : '' %>><%= __('Avval yangilari') %></option><option value="popular" <%= sort === 'popular' ? 'selected' : '' %>><%= __('Ko‘p yuklab olinganlar') %></option><option value="title" <%= sort === 'title' ? 'selected' : '' %>><%= __('Nomi bo‘yicha') %></option><option value="author" <%= sort === 'author' ? 'selected' : '' %>><%= __('Muallif bo‘yicha') %></option></select></label>
+    <% if (q || kind || author || year || dept || lang) { %><a class="btn btn-sm btn-ghost fclear" href="/kutubxona<%= section ? '?section=' + section : '' %>"><%- h.icon('x', 14) %> <%= __('Tozalash') %></a><% } %>
+  </form>
+  <div class="table-sum small muted"><%= __('Topildi: {n} ta material', { n: found }) %></div>
+  <% if (items.length) { %>
+  <div class="books">
+    <% items.forEach((w) => { %>
+    <a class="book sec-<%= w.section %>" href="/ish/<%= w.id %>">
+      <div class="book-cover"><span class="book-kind"><%= __(w.kind_label) %><% if (w.lang && w.lang !== 'uz') { %> · <%= C.DOC_LANG_SHORT[w.lang] %><% } %></span><span class="book-title"><%= w.title %></span></div>
+      <div class="book-body">
+        <span><b style="color:var(--ink)"><%= w.teacher_short %></b><%= w.coauthors ? ', ' + (w.coauthors.length > 40 ? w.coauthors.slice(0, 40) + '…' : w.coauthors) : '' %></span>
+        <% if (w.source) { %><span class="small"><%= w.source.length > 70 ? w.source.slice(0, 70) + '…' : w.source %></span><% } %>
+        <div class="book-foot"><span><span class="ext <%= w.file_ext %>"><%= w.file_ext %></span> <%= h.filesize(w.file_size) %></span><span><%= w.year_name %></span></div>
+      </div>
+    </a>
+    <% }) %>
+  </div>
+  <%- include('../partials/pager', { page, pages }) %>
+  <% } else { %>
+  <div class="empty"><%- h.icon('library', 26) %><h3><%= __('Material topilmadi') %></h3><p><%= q || kind || author || year || section || lang ? 'Qidiruv shartlarini o‘zgartirib ko‘ring.' : __('Ishlarga fayl biriktirilganda ular shu yerda paydo bo‘ladi.') %></p></div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

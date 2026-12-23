@@ -1,0 +1,71 @@
+<%- include('../partials/head', { title: meta.label, sectionClass: 'sec-' + section }) %>
+<% const v = values; const e = errors; const action = work ? `/ish/${work.id}/tahrir` : `/ishlar/${section}/yangi${teacher.id !== user.id ? '?teacher=' + teacher.id : ''}`; %>
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="/ishlar/<%= section %>"><%= meta.label %></a><% if (work) { %> / <a href="/ish/<%= work.id %>"><%= work.title.length > 50 ? work.title.slice(0, 50) + '…' : work.title %></a><% } %></div>
+    <h1><%= work ? 'Ishni tahrirlash' : __('Yangi ish') %></h1>
+    <p class="sub"><%= __('{0}, {1} o‘quv yili. Bajarilgan ishlar kafedra mudiri tekshiruviga tushadi.', { 0: teacher.full_name, 1: year.name }) %></p>
+  </div>
+</div>
+<form method="post" action="<%= action %>" enctype="multipart/form-data" class="panel" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="form-section">
+    <h3><%= __('Asosiy ma’lumotlar') %></h3>
+    <p class="lead"><%= __('Ish turi va nomi shaxsiy ish rejaning tegishli bo‘limiga va yakuniy hisobotga shu ko‘rinishda tushadi.') %></p>
+    <div class="form-grid">
+      <%- include('../partials/field', { f: { name: 'kind', label: __('Turi'), type: 'select', required: true, value: v.kind, options: meta.kinds, error: e.kind } }) %>
+      <% if (show.has('level')) { %><%- include('../partials/field', { f: { name: 'level', label: __('Ijro belgisi (darajasi)'), type: 'select', value: v.level, empty: '—', options: Object.entries(levels), error: e.level } }) %><% } else { %><div></div><% } %>
+      <%- include('../partials/field', { f: { name: 'title', label: section === 'manaviy' ? 'Tadbir / ish nomi' : section === 'ilmiy' ? 'Maqola / tezis nomi' : __('Ish nomi (darslik, qo‘llanma va h.k.)'), required: true, value: v.title, error: e.title, span: true } }) %>
+      <% if (show.has('coauthors')) { %><%- include('../partials/field', { f: { name: 'coauthors', label: __('Hammualliflar'), value: v.coauthors, error: e.coauthors } }) %><% } %>
+      <% if (show.has('source')) { %><%- include('../partials/field', { f: { name: 'source', label: sourceLabel, value: v.source, error: e.source } }) %><% } %>
+      <% if (show.has('place')) { %><%- include('../partials/field', { f: { name: 'place', label: __('O‘tkazish joyi'), value: v.place, error: e.place } }) %><% } %>
+      <% if (show.has('mentee')) { %><%- include('../partials/field', { f: { name: 'mentee', label: __('Shogird(lar) F.I.Sh.'), value: v.mentee, error: e.mentee, help: __('Ustoz-shogird ishlari uchun') } }) %><% } %>
+      <% if (show.has('indexing')) { %><%- include('../partials/field', { f: { name: 'indexing', label: __('Indekslanishi'), type: 'select', value: v.indexing, empty: '—', options: Object.entries(indexing), error: e.indexing } }) %><% } %>
+      <% if (show.has('isbn')) { %><%- include('../partials/field', { f: { name: 'isbn', label: __('ISBN / guvohnoma №'), value: v.isbn, error: e.isbn } }) %><% } %>
+      <%- include('../partials/field', { f: { name: 'lang', label: section === 'manaviy' ? 'Til' : __('Nashr tili'), type: 'select', empty: false, value: v.lang || 'uz', options: Object.entries(C.DOC_LANGS), error: e.lang } }) %>
+      <%- include('../partials/field', { f: { name: 'url', label: __('Havola (URL / DOI)'), type: 'url', value: v.url, error: e.url, placeholder: 'https://' } }) %>
+      <%- include('../partials/field', { f: { name: 'description', label: section === 'manaviy' ? 'Bajarilgan ish mazmuni' : __('Qisqacha tavsif / annotatsiya'), type: 'textarea', value: v.description, error: e.description, span: true } }) %>
+    </div>
+  </div>
+  <div class="form-section">
+    <h3><%= __('Reja va bajarilishi') %></h3>
+    <p class="lead"><%= __('Rejalashtirilgan ishni oldindan kiriting. Bajarilgach holatini «Bajarildi» qilib, haqiqiy muddat va hajmni to‘ldiring.') %></p>
+    <div class="form-grid">
+      <%- include('../partials/field', { f: { name: 'status', label: __('Holati'), type: 'select', required: true, empty: false, value: v.status, options: Object.entries(statuses), error: e.status } }) %>
+      <div class="field" style="display:flex;align-items:flex-end"><%- include('../partials/field', { f: { name: 'is_unplanned', label: __('Rejadan tashqari ish'), type: 'checkbox', value: v.is_unplanned } }) %></div>
+      <%- include('../partials/field', { f: { name: 'plan_deadline', label: __('Muddat (reja)'), type: 'date', value: v.plan_deadline, error: e.plan_deadline } }) %>
+      <%- include('../partials/field', { f: { name: 'fact_date', label: __('Muddat (haqiqat)'), type: 'date', value: v.fact_date, error: e.fact_date } }) %>
+    </div>
+    <div class="form-grid-4">
+      <% if (show.has('volume_plan_pt')) { %><%- include('../partials/field', { f: { name: 'volume_plan_pt', label: __('Hajm reja (bosma taboq)'), type: 'number', step: '0.1', min: 0, value: v.volume_plan_pt, error: e.volume_plan_pt } }) %><% } %>
+      <%- include('../partials/field', { f: { name: 'volume_plan_count', label: __('Hajm reja (sonda)'), type: 'number', min: 0, value: v.volume_plan_count, error: e.volume_plan_count } }) %>
+      <% if (show.has('volume_plan_pt')) { %><%- include('../partials/field', { f: { name: 'volume_fact_pt', label: __('Hajm haqiqat (bosma taboq)'), type: 'number', step: '0.1', min: 0, value: v.volume_fact_pt, error: e.volume_fact_pt } }) %><% } %>
+      <%- include('../partials/field', { f: { name: 'volume_fact_count', label: __('Hajm haqiqat (sonda)'), type: 'number', min: 0, value: v.volume_fact_count, error: e.volume_fact_count } }) %>
+    </div>
+  </div>
+  <div class="form-section">
+    <h3><%= __('Fayl') %></h3>
+    <p class="lead"><%= __('Ishning elektron nusxasi (PDF tavsiya etiladi) kafedra elektron kutubxonasiga joylanadi va kafedradoshlar uchun ochiq bo‘ladi.') %></p>
+    <% if (work && work.file_path) { %>
+    <div class="current-file">
+      <span class="ext <%= work.file_ext %>"><%= work.file_ext %></span>
+      <span><%= work.file_name %> <span class="muted small">(<%= h.filesize(work.file_size) %>)</span></span>
+      <label><input type="checkbox" name="file_clear" value="1" class="check"> <%= __('Faylni o‘chirish') %></label>
+    </div>
+    <% } %>
+    <div class="drop" data-max-mb="<%= maxMb %>">
+      <div class="drop-ic"><%- h.icon('upload', 26) %></div>
+      <div><b><%= __('Faylni shu yerga tashlang') %></b> <%= __('yoki bosib tanlang') + (work && work.file_path ? ' (' + __('joriy fayl almashtiriladi') + ')' : '') %></div>
+      <div class="small muted"><%= __('Ruxsat etilgan: {0}. Maksimal hajm: {1} MB', { 0: allowedExt.join(', '), 1: maxMb }) %></div>
+      <input type="file" name="file" id="id_file" accept="<%= allowedExt.map((x) => '.' + x).join(',') %>">
+      <div class="chosen"></div>
+    </div>
+    <% if (e.file) { %><ul class="errorlist"><li><%= e.file %></li></ul><% } %>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit"><%= __('Saqlash') %></button>
+    <% if (!work) { %><button class="btn" type="submit" name="add_another" value="1"><%= __('Saqlash va yana qo‘shish') %></button><% } %>
+    <a class="btn btn-ghost" href="<%= work ? '/ish/' + work.id : '/ishlar/' + section %>"><%= __('Bekor qilish') %></a>
+  </div>
+</form>
+<%- include('../partials/foot') %>

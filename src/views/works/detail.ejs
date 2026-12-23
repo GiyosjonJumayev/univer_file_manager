@@ -1,0 +1,79 @@
+<%- include('../partials/head', { title: w.title, sectionClass: 'sec-' + w.section }) %>
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="/ishlar/<%= w.section %>"><%= meta.label %></a> / <%= w.kind_label %></div>
+    <h1><%= w.title %></h1>
+    <p class="sub"><%= w.teacher.full_name %><%= w.coauthors ? __(', hammualliflar: ') + w.coauthors : '' %></p>
+  </div>
+  <div class="actions">
+    <% if (w.file_path) { %><a class="btn btn-primary" href="/ish/<%= w.id %>/yuklab-olish"><%- h.icon('download', 16) %> <%= __('Yuklab olish') %></a><% } %>
+    <% if (canEdit) { %><a class="btn" href="/ish/<%= w.id %>/tahrir"><%- h.icon('edit', 16) %> <%= __('Tahrirlash') %></a><% } %>
+  </div>
+</div>
+<div class="grid grid-main">
+  <div>
+    <% if (w.review_status === 'rejected' && w.review_comment) { %><div class="callout bad mb"><%- h.icon('x', 18) %><div><b><%= __('Kafedra mudiri ishni qaytardi.') %></b> <%= w.review_comment %></div></div><% } %>
+    <div class="panel">
+      <div class="panel-head"><h2><%= __('Ma’lumotlar') %></h2><div><%- include('../partials/work_status', { w }) %></div></div>
+      <div class="panel-body">
+        <dl class="kv">
+          <dt><%= __('Bo‘lim') %></dt><dd><%= meta.label %></dd>
+          <dt><%= __('Turi') %></dt><dd><%= w.kind_label %><% if (w.is_unplanned) { %> <span class="badge plain info"><%= __('Rejadan tashqari') %></span><% } %></dd>
+          <% if (w.source) { %><dt><%= __('Nashr / manba') %></dt><dd><%= w.source %></dd><% } %>
+          <% if (w.place) { %><dt><%= __('O‘tkazish joyi') %></dt><dd><%= w.place %></dd><% } %>
+          <% if (w.mentee) { %><dt><%= __('Shogird') %></dt><dd><%= w.mentee %></dd><% } %>
+          <% if (w.level) { %><dt><%= __('Darajasi') %></dt><dd><%= C.LEVELS[w.level] %></dd><% } %>
+          <% if (w.indexing) { %><dt><%= __('Indekslanishi') %></dt><dd><%= C.INDEXING[w.indexing] %></dd><% } %>
+          <% if (w.isbn) { %><dt><%= __('ISBN / guvohnoma') %></dt><dd><%= w.isbn %></dd><% } %>
+          <% if (w.url) { %><dt><%= __('Havola') %></dt><dd><a href="<%= w.url %>" target="_blank" rel="noopener noreferrer nofollow"><%= w.url.length > 70 ? w.url.slice(0, 70) + '…' : w.url %></a></dd><% } %>
+          <dt><%= __('Muddat (reja)') %></dt><dd><%= h.fmtDate(w.plan_deadline) || '—' %></dd>
+          <dt><%= __('Muddat (haqiqat)') %></dt><dd><%= h.fmtDate(w.fact_date) || '—' %></dd>
+          <dt><%= __('Hajm (reja)') %></dt><dd><%= __('{0}{1} ta', { 0: w.volume_plan_pt ? h.num(w.volume_plan_pt) + ' bosma taboq, ' : '', 1: w.volume_plan_count }) %></dd>
+          <dt><%= __('Hajm (haqiqat)') %></dt><dd><%= __('{0}{1} ta', { 0: w.volume_fact_pt ? h.num(w.volume_fact_pt) + ' bosma taboq, ' : '', 1: w.volume_fact_count }) %></dd>
+          <dt><%= __('O‘quv yili') %></dt><dd><%= w.year.name %></dd>
+        </dl>
+        <% if (w.description) { %><div class="mt"><span class="label"><%= __('Tavsif') %></span><div style="white-space:pre-line"><%= w.description %></div></div><% } %>
+      </div>
+    </div>
+    <% if (w.file_path && w.file_ext === 'pdf') { %>
+    <div class="panel">
+      <div class="panel-head"><h2><%= __('Hujjatni ko‘rish') %></h2><a class="btn btn-sm btn-ghost" href="/ish/<%= w.id %>/korish" target="_blank" rel="noopener"><%= __('Yangi oynada ochish') %></a></div>
+      <iframe src="/ish/<%= w.id %>/korish" title="<%= w.title %>" style="width:100%;height:720px;border:0;border-radius:0 0 14px 14px;display:block"></iframe>
+    </div>
+    <% } %>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="panel-head"><h3><%= __('Fayl') %></h3></div>
+      <div class="panel-body">
+        <% if (w.file_path) { %>
+        <div class="person"><span class="ext <%= w.file_ext %>" style="font-size:12px;padding:6px 8px"><%= w.file_ext %></span><span><b style="word-break:break-all"><%= w.file_name %></b><span><%= __('{0}, {1} marta yuklab olingan', { 0: h.filesize(w.file_size), 1: w.download_count }) %></span></span></div>
+        <% } else { %><p class="muted small" style="margin:0"><%= __('Fayl yuklanmagan.') %><% if (canEdit) { %> <a href="/ish/<%= w.id %>/tahrir"><%= __('Fayl yuklash') %></a><% } %></p><% } %>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3><%= __('Kafedra mudiri tekshiruvi') %></h3></div>
+      <div class="panel-body">
+        <p style="margin:0 0 6px"><% if (w.review_status === 'approved') { %><span class="badge good"><%= __('Tasdiqlangan') %></span><% } else if (w.review_status === 'rejected') { %><span class="badge bad"><%= __('Qaytarilgan') %></span><% } else { %><span class="badge warn"><%= __('Tekshirilmoqda') %></span><% } %></p>
+        <% if (w.reviewer) { %><p class="small muted"><%= w.reviewer.short_name %><%= w.reviewed_at ? ', ' + h.fmtDateTime(w.reviewed_at) : '' %></p><% } %>
+        <% if (w.review_comment) { %><p class="small"><%= w.review_comment %></p><% } %>
+        <% if (canReview) { %>
+        <form method="post" action="/ish/<%= w.id %>/tekshiruv" class="mt">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <%- include('../partials/field', { f: { name: 'decision', label: __('Qaror'), type: 'select', empty: false, value: 'approved', options: [['approved', 'Tasdiqlash'], ['rejected', 'Qaytarish']] } }) %>
+          <%- include('../partials/field', { f: { name: 'comment', label: __('Izoh'), type: 'textarea', rows: 2 } }) %>
+          <button class="btn btn-primary btn-sm" type="submit"><%= __('Qarorni saqlash') %></button>
+        </form>
+        <% } %>
+      </div>
+    </div>
+    <div class="panel"><div class="panel-body small muted"><%= __('Qo‘shilgan: {0}', { 0: h.fmtDateTime(w.created_at) }) %><br><%= __('Oxirgi o‘zgarish: {0}', { 0: h.fmtDateTime(w.updated_at) }) %></div></div>
+    <% if (canEdit) { %>
+    <form method="post" action="/ish/<%= w.id %>/ochirish" class="mt" data-confirm="<%= __('«{0}» ishini va uning faylini o‘chirasizmi?', { 0: w.title.slice(0, 60) }) %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-sm btn-danger" type="submit"><%- h.icon('trash', 15) %> <%= __('Ishni o‘chirish') %></button>
+    </form>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/foot') %>

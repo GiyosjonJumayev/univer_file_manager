@@ -1,0 +1,46 @@
+<%- include('../partials/auth_head', { title: __('Ro‘yxatdan o‘tish'), wide: true }) %>
+<% if (done) { %>
+      <div class="done-box">
+        <span class="done-ic"><%- h.icon('check', 30) %></span>
+        <h2><%= __('Arizangiz qabul qilindi') %></h2>
+        <p class="lead"><%= __('Kafedra mudiri yoki administrator ma’lumotlaringizni tekshirib, hisobingizni faollashtiradi. Shundan so‘ng tanlagan login va parolingiz bilan kira olasiz.') %></p>
+        <a class="btn btn-primary btn-block" href="/kirish"><%= __('Kirish sahifasiga qaytish') %></a>
+      </div>
+<% } else { %>
+      <h2><%= __('Ro‘yxatdan o‘tish') %></h2>
+      <p class="lead"><%= __('Professor-o‘qituvchilar uchun. Ariza kafedra mudiri tasdig‘idan so‘ng faollashadi.') %></p>
+      <form method="post" action="/royxatdan-otish" novalidate autocomplete="off">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <% if (errors._) { %><div class="nonfield" role="alert"><%= __(errors._) %></div><% } %>
+        <% if (!departments.length) { %><div class="callout warn mb"><%- h.icon('clock', 18) %><div><%= __('Hozircha tizimda kafedra yo‘q. Administrator kafedra yaratgandan keyin ro‘yxatdan o‘tish mumkin bo‘ladi.') %></div></div><% } %>
+        <div class="form-grid">
+          <%- include('../partials/field', { f: { name: 'full_name', label: __('Familiya, ism, otasining ismi'), required: true, value: values.full_name, error: errors.full_name, span: true, placeholder: __('Karimov Anvar Rustamovich') } }) %>
+          <%- include('../partials/field', { f: { name: 'department_id', label: __('Kafedra'), type: 'select', required: true, value: values.department_id, error: errors.department_id, span: true, options: departments.map((d) => [d.id, d.name]) } }) %>
+          <%- include('../partials/field', { f: { name: 'position', label: __('Lavozimi'), value: values.position, error: errors.position, list: 'positions', placeholder: __('Katta o‘qituvchi') } }) %>
+          <%- include('../partials/field', { f: { name: 'degree', label: __('Ilmiy darajasi va unvoni'), value: values.degree, error: errors.degree, placeholder: __('PhD, dotsent') } }) %>
+          <%- include('../partials/field', { f: { name: 'email', label: 'E-pochta', type: 'email', value: values.email, error: errors.email, autocomplete: 'email' } }) %>
+          <%- include('../partials/field', { f: { name: 'phone', label: __('Telefon'), type: 'tel', value: values.phone, error: errors.phone, placeholder: '+998 90 123 45 67' } }) %>
+          <%- include('../partials/field', { f: { name: 'username', label: __('Login'), required: true, value: values.username, error: errors.username, span: true, autocomplete: 'username', help: __('Lotin harflari, raqamlar va . _ - belgilari (3–40 ta).') } }) %>
+          <div class="field <%= errors.password ? 'has-error' : '' %>">
+            <label for="id_password"><%= __('Parol') %><span class="req">*</span></label>
+            <div class="input-ic"><%- h.icon('lock', 17) %><input class="input" type="password" id="id_password" name="password" autocomplete="new-password" required data-pw-meter="pw-meter">
+              <button type="button" class="pw-toggle" data-pw-toggle="id_password" aria-label="<%= __('Parolni ko‘rsatish') %>"><%- h.icon('eye', 17) %></button></div>
+            <div class="pw-meter" id="pw-meter"><i></i></div>
+            <% if (errors.password) { %><ul class="errorlist"><li><%= __(errors.password) %></li></ul><% } else { %><div class="help"><%= __('Kamida 8 belgi; harf va raqam aralash bo‘lsin.') %></div><% } %>
+          </div>
+          <div class="field <%= errors.password2 ? 'has-error' : '' %>">
+            <label for="id_password2"><%= __('Parolni takrorlang') %><span class="req">*</span></label>
+            <div class="input-ic"><%- h.icon('lock', 17) %><input class="input" type="password" id="id_password2" name="password2" autocomplete="new-password" required></div>
+            <% if (errors.password2) { %><ul class="errorlist"><li><%= errors.password2 %></li></ul><% } %>
+          </div>
+        </div>
+        <div class="field field-check <%= errors.agree ? 'has-error' : '' %>">
+          <input type="checkbox" class="check" id="id_agree" name="agree" <%= values.agree ? 'checked' : '' %>>
+          <label for="id_agree" style="font-weight:400"><%= __('Kiritgan ma’lumotlarim to‘g‘ri ekanini tasdiqlayman.') %></label>
+          <% if (errors.agree) { %><ul class="errorlist"><li><%= __(errors.agree) %></li></ul><% } %>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit" <%= departments.length ? '' : 'disabled' %>><%- h.icon('userplus', 17) %> <%= __('Ariza yuborish') %></button>
+      </form>
+      <div class="auth-alt"><%= __('Hisobingiz bormi?') %> <a href="/kirish"><%= __('Tizimga kiring') %></a></div>
+<% } %>
+<%- include('../partials/auth_foot') %>

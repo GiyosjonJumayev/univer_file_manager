@@ -1,0 +1,114 @@
+<%
+  const p = path;
+  const sec = typeof section !== 'undefined' ? section : '';
+  const navLink = (href, label, iconName, active, cls = '') =>
+    `<a href="${href}" class="${cls} ${active ? 'active' : ''}"${active ? ' aria-current="page"' : ''}>${iconName ? h.icon(iconName) : '<span class="dot"></span>'} ${label}</a>`;
+%><!doctype html>
+<html lang="<%= uiLang %>" data-theme="<%= theme %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= typeof title !== 'undefined' ? title : __('Elektron kutubxona') %> — <%= settings.institute_short %></title>
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/fonts/onest-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/css/app.css?v=8">
+</head>
+<body<% if (jsI18n) { %> data-i18n="<%= jsI18n %>"<% } %>>
+<a class="skip-link" href="#main"><%= __('Asosiy mazmunga o‘tish') %></a>
+<div class="app">
+  <aside class="sidebar" aria-label="<%= __('Asosiy menyu') %>">
+    <a class="brand" href="/">
+      <span class="brand-mark"><%- h.icon('book', 22) %></span>
+      <span>
+        <span class="brand-name"><%= __('Kafedra kutubxonasi') %></span>
+        <span class="brand-sub"><%= user.department_name || settings.institute_short %></span>
+      </span>
+    </a>
+    <nav class="nav">
+      <%- navLink('/', __('Bosh sahifa'), 'home', p === '/') %>
+      <% if (role.own) { %><%- navLink('/mening-ishlarim', __('Mening ishlarim'), 'award', p.startsWith('/mening-ishlarim')) %><% } %>
+      <div class="nav-group">
+        <div class="nav-title"><%= __('Bo‘limlar') %></div>
+        <% if (role.own) { %><%- navLink('/oquv/ish-reja', __('Shaxsiy ish reja'), null, p.startsWith('/oquv/ish-reja') || p.startsWith('/oquv/yuklama'), 'sec-oquv') %><% } %>
+        <%- navLink('/oquv/kalendar', __('Kalendar reja'), null, p.startsWith('/oquv/kalendar'), 'sec-oquv') %>
+        <a href="/oquv/sillabuslar" class="sec-oquv <%= p.startsWith('/oquv/sillabuslar') ? 'active' : '' %>"><span class="dot"></span> <%= __('Sillabus va fan dasturi') %><% if (missingDocs) { %><span class="count" title="<%= __('Hujjati yetishmaydigan fanlar') %>"><%= missingDocs %></span><% } %></a>
+        <%- navLink('/ishlar/uslubiy', __('O‘quv-uslubiy ishlar'), null, p.startsWith('/ishlar/uslubiy') || sec === 'uslubiy', 'sec-uslubiy') %>
+        <%- navLink('/ishlar/ilmiy', __('Ilmiy-tadqiqot'), null, p.startsWith('/ishlar/ilmiy') || sec === 'ilmiy', 'sec-ilmiy') %>
+        <%- navLink('/ishlar/manaviy', __('Ma’naviy-ma’rifiy'), null, p.startsWith('/ishlar/manaviy') || sec === 'manaviy', 'sec-manaviy') %>
+      </div>
+      <div class="nav-group">
+        <div class="nav-title"><%= __('Kutubxona') %></div>
+        <%- navLink('/kutubxona', __('Elektron kutubxona'), 'library', p.startsWith('/kutubxona')) %>
+        <%- navLink('/kafedra-hujjatlari', __('Kafedra hujjatlari'), 'folder', p.startsWith('/kafedra-hujjatlari')) %>
+      </div>
+      <% if (role.supervisor) { %>
+      <div class="nav-group">
+        <div class="nav-title"><%= __('Nazorat') %></div>
+        <%- navLink('/kuzatuv', __('O‘qituvchilar kuzatuvi'), 'users', p.startsWith('/kuzatuv') || p.startsWith('/oqituvchilar')) %>
+        <%- navLink('/hisobot', __('Yakuniy hisobot'), 'chart', p.startsWith('/hisobot')) %>
+      </div>
+      <% } %>
+      <div class="nav-group">
+        <div class="nav-title"><%= __('Ma’lumotnomalar') %></div>
+        <%- navLink('/katalog/fanlar', __('Fanlar'), 'tag', p.startsWith('/katalog/fanlar')) %>
+        <%- navLink('/katalog/guruhlar', __('Guruhlar'), 'group', p.startsWith('/katalog/guruhlar')) %>
+      </div>
+      <% if (role.admin || role.mudir) { %>
+      <div class="nav-group">
+        <div class="nav-title"><%= __('Boshqaruv') %></div>
+        <a href="/boshqaruv/foydalanuvchilar" class="<%= p.startsWith('/boshqaruv/foydalanuvchilar') ? 'active' : '' %>"><%- h.icon('user') %> <%= __('Foydalanuvchilar') %><% if (pendingUsers) { %><span class="count" title="<%= __('Tasdiqlanmagan arizalar') %>"><%= pendingUsers %></span><% } %></a>
+        <% if (role.admin) { %>
+        <%- navLink('/boshqaruv/kafedralar', __('Kafedralar'), 'layers', p.startsWith('/boshqaruv/kafedralar')) %>
+        <%- navLink('/boshqaruv/oquv-yillari', __('O‘quv yillari'), 'calendar', p.startsWith('/boshqaruv/oquv-yillari')) %>
+        <%- navLink('/boshqaruv/sozlamalar', __('Sozlamalar'), 'settings', p.startsWith('/boshqaruv/sozlamalar')) %>
+        <%- navLink('/boshqaruv/jurnal', __('Faoliyat jurnali'), 'shield', p.startsWith('/boshqaruv/jurnal')) %>
+        <% } %>
+      </div>
+      <% } %>
+    </nav>
+    <div class="side-foot"><%= settings.institute_name %></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-btn" type="button" data-nav-toggle aria-label="<%= __('Menyuni ochish') %>"><%- h.icon('menu', 22) %></button>
+      <form class="year-switch" method="post" action="/oquv-yili">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="next" value="<%= p %>">
+        <label for="year-select"><%= __('O‘quv yili') %></label>
+        <select id="year-select" name="year" class="input select" data-autosubmit>
+          <% years.forEach((y) => { %><option value="<%= y.id %>" <%= activeYear && y.id === activeYear.id ? 'selected' : '' %>><%= y.name %><%= y.is_current ? ' (' + __('joriy') + ')' : '' %></option><% }) %>
+        </select>
+        <% if (activeYear && activeYear.is_closed) { %><span class="closed-pill" title="<%= __('Bu o‘quv yili yakunlangan — ma’lumotlarni o‘zgartirib bo‘lmaydi') %>"><%- h.icon('lock', 13) %> <%= __('Yakunlangan') %></span><% } %>
+      </form>
+      <form class="top-search" method="get" action="/qidiruv" role="search">
+        <%- h.icon('search', 16) %>
+        <input class="input" type="search" name="q" value="<%= p === '/qidiruv' ? (query.q || '') : '' %>" placeholder="<%= __('Qidirish: ish, fan, o‘qituvchi…') %>" aria-label="<%= __('Tizim bo‘yicha qidirish') %>" autocomplete="off" data-hotkey-search maxlength="100">
+        <kbd aria-hidden="true">/</kbd>
+      </form>
+      <div class="top-spacer"></div>
+      <details class="lang-menu">
+        <summary class="icon-btn lang-btn" title="<%= __('Interfeys tili') %>" aria-label="<%= __('Interfeys tili') %>"><%- h.icon('globe', 17) %><span><%= langs[uiLang].short %></span></summary>
+        <div class="lang-pop" role="menu">
+          <% Object.values(langs).forEach((L) => { %><a role="menuitem" href="/til/<%= L.code %>?next=<%= encodeURIComponent(currentUrl) %>" class="<%= L.code === uiLang ? 'on' : '' %>" lang="<%= L.html %>" hreflang="<%= L.html %>"><b><%= L.short %></b> <%= L.label %><% if (L.code === uiLang) { %> <%- h.icon('check', 14) %><% } %></a><% }) %>
+        </div>
+      </details>
+      <button class="icon-btn" type="button" data-theme-toggle title="Mavzu: <%= theme === 'dark' ? 'tungi' : theme === 'light' ? 'yorug‘' : __('avtomatik (tizim bo‘yicha)') %>" aria-label="<%= __('Yorug‘/tungi rejimni almashtirish') %>"><span class="th-ic th-light"><%- h.icon('sun', 19) %></span><span class="th-ic th-dark"><%- h.icon('moon', 19) %></span></button>
+      <a class="user-chip" href="/profil" title="<%= __('Profil') %>">
+        <span class="user-meta"><b><%= user.full_name %></b><span><%= C.ROLES[user.role] %></span></span>
+        <span class="avatar"><%= h.initials(user.full_name) %></span>
+      </a>
+      <form method="post" action="/chiqish" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="icon-btn" type="submit" title="<%= __('Chiqish') %>" aria-label="<%= __('Tizimdan chiqish') %>"><%- h.icon('logout', 19) %></button>
+      </form>
+    </header>
+
+    <main id="main" tabindex="-1" class="content <%= typeof sectionClass !== 'undefined' ? sectionClass : '' %>">
+      <% if (messages.length) { %>
+      <div class="messages" role="status">
+        <% messages.forEach((m) => { %>
+        <div class="msg <%= m.type %>"><%- h.icon(m.type === 'success' ? 'check' : m.type === 'error' ? 'x' : 'clock') %><span><%= __(m.text) %></span>
+          <button type="button" class="x" aria-label="<%= __('Yopish') %>"><%- h.icon('x', 16) %></button></div>
+        <% }) %>
+      </div>
+      <% } %>

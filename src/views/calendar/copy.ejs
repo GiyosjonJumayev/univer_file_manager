@@ -1,0 +1,18 @@
+<%- include('../partials/head', { title: __('Nusxa olish'), sectionClass: 'sec-oquv' }) %>
+<div class="page-head"><div>
+  <div class="crumbs"><a href="/oquv/kalendar/<%= plan.id %>"><%= plan.subject_name %>, <%= plan.group_name %></a></div>
+  <h1><%= __('Boshqa guruhlarga nusxa olish') %></h1>
+  <p class="sub"><%= __('Mavzular va reja soatlari ko‘chiriladi; amalda o‘tilgan soat va sanalar har bir guruh uchun alohida to‘ldiriladi.') %></p>
+</div></div>
+<form method="post" class="panel" style="max-width:760px">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="panel-body">
+    <% if (error) { %><div class="nonfield"><%= __(error) %></div><% } %>
+    <span class="label"><%= __('Qaysi guruhlar uchun nusxa olinsin') %></span>
+    <% if (groups.length) { %>
+    <div class="checks"><% groups.forEach((g) => { %><label><input type="checkbox" class="check" name="group_ids" value="<%= g.id %>"> <%= g.name %></label><% }) %></div>
+    <% } else { %><p class="muted small"><%= __('Barcha faol guruhlar uchun bunday kalendar reja allaqachon mavjud.') %></p><% } %>
+  </div>
+  <div class="form-actions"><button class="btn btn-primary" type="submit" <%= groups.length ? '' : 'disabled' %>><%- h.icon('copy', 16) %> <%= __('Nusxa olish') %></button><a class="btn btn-ghost" href="/oquv/kalendar/<%= plan.id %>"><%= __('Bekor qilish') %></a></div>
+</form>
+<%- include('../partials/foot') %>

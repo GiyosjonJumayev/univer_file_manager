@@ -1,0 +1,37 @@
+<%- include('../partials/head', { title: __('O‘qituvchilar') }) %>
+<div class="page-head">
+  <div><h1><%= __('Professor-o‘qituvchilar') %></h1><p class="sub"><%= (year ? __('{year} o‘quv yili', { year: year.name }) + ': ' : '') + __('har bir o‘qituvchining rejasi va bajargan ishlari. Batafsil ko‘rish uchun ismni bosing.') %></p></div>
+  <div class="actions"><a class="btn" href="/hisobot"><%- h.icon('chart', 16) %> <%= __('Yakuniy hisobot') %></a></div>
+</div>
+<div class="panel">
+  <form class="filters" method="get">
+    <div class="search"><%- h.icon('search', 16) %><input class="input" type="search" name="q" value="<%= q %>" placeholder="<%= __('F.I.Sh. yoki lavozim') %>"></div>
+    <% if (departments) { %><select name="dept" class="input select" data-autosubmit><option value=""><%= __('Barcha kafedralar') %></option><% departments.forEach((d) => { %><option value="<%= d.id %>" <%= dept === d.id ? 'selected' : '' %>><%= d.name %></option><% }) %></select><% } %>
+    <select name="sort" class="input select" data-autosubmit><option value="name" <%= sort === 'name' ? 'selected' : '' %>><%= __('Alifbo bo‘yicha') %></option><option value="progress" <%= sort === 'progress' ? 'selected' : '' %>><%= __('Bajarilish bo‘yicha') %></option></select>
+  </form>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th><%= __('O‘qituvchi') %></th><% if (departments) { %><th><%= __('Kafedra') %></th><% } %><th><%= __('Ish reja') %></th><th class="num"><%= __('Yuklama, soat') %></th><th class="num"><%= __('Uslubiy') %></th><th class="num"><%= __('Ilmiy') %></th><th class="num"><%= __('Ma’naviy') %></th><th class="num"><%= __('Fayllar') %></th><th style="width:170px"><%= __('Umumiy') %></th><th></th></tr></thead>
+      <tbody>
+      <% rows.forEach(({ t, s, plan }) => { %>
+      <tr>
+        <td><a class="person" href="/oqituvchilar/<%= t.id %>"><span class="avatar"><%= h.initials(t.full_name) %></span><span><b><%= t.full_name %></b><span><%= t.position %><%= Number(t.rate) !== 1 ? ', ' + h.num(t.rate) + ' stavka' : '' %></span></span></a></td>
+        <% if (departments) { %><td class="small"><%= t.department_short || t.department_name %></td><% } %>
+        <td><%- include('_plan_badge', { plan }) %></td>
+        <% if (s) { %>
+        <td class="num"><%= h.numz(s.load.fact) %> / <%= h.numz(s.load.plan) %></td>
+        <td class="num"><%= s.uslubiy.fact %>/<%= s.uslubiy.plan %></td>
+        <td class="num"><%= s.ilmiy.fact %>/<%= s.ilmiy.plan %></td>
+        <td class="num"><%= s.manaviy.fact %>/<%= s.manaviy.plan %></td>
+        <td class="num"><%= s.files %></td>
+        <td><div style="display:flex;gap:8px;align-items:center"><div class="bar <%= h.pctTone(s.overall) %>" style="flex:1"><i style="width:<%= h.cap100(s.overall) %>%"></i></div><span class="pct small"><%= h.pctStr(s.overall) %>%</span></div></td>
+        <% } else { %><td colspan="6"></td><% } %>
+        <td class="row-actions"><a class="btn btn-xs btn-soft" href="/oquv/ish-reja/<%= t.id %>/pdf" title="<%= __('Shaxsiy ish reja PDF') %>"><%- h.icon('download', 14) %> <%= __('PDF') %></a></td>
+      </tr>
+      <% }) %>
+      <% if (!rows.length) { %><tr><td colspan="10"><div class="empty"><p><%= __('O‘qituvchi topilmadi.') %></p></div></td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<%- include('../partials/foot') %>

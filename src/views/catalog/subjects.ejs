@@ -1,0 +1,45 @@
+<%- include('../partials/head', { title: __('Fanlar') }) %>
+<div class="page-head">
+  <div><h1><%= __('Fanlar') %></h1><p class="sub"><%= __('Kafedrada o‘qitiladigan fanlar, ularning sillabusi va fan dasturi. Yuklama va kalendar rejalar shu ro‘yxatdan tanlanadi.') %></p></div>
+  <% if (role.manager) { %><div class="actions"><a class="btn btn-primary" href="/katalog/fanlar/yangi"><%- h.icon('plus', 16) %> <%= __('Fan qo‘shish') %></a></div><% } %>
+</div>
+<div class="panel mb">
+  <div class="stats">
+    <div class="stat"><div class="k"><%= __('Fanlar') %></div><div class="v"><%= stats.total %></div></div>
+    <div class="stat"><div class="k"><%= __('Hujjatlari to‘liq') %> (<%= year ? year.name : '—' %>)</div><div class="v" style="color:var(--good)"><%= stats.complete %></div></div>
+    <div class="stat"><div class="k"><%= __('Hujjati yetishmaydi') %></div><div class="v" style="color:<%= stats.total - stats.complete ? 'var(--saffron)' : 'inherit' %>"><%= stats.total - stats.complete %></div></div>
+    <div class="stat"><div class="k"><%= __('To‘liqlik') %></div><div class="v"><%= stats.total ? Math.round(stats.complete * 100 / stats.total) : 0 %><small>%</small></div></div>
+  </div>
+</div>
+<div class="panel">
+  <%- include('../partials/filterbar', { fb: {
+    action: '/katalog/fanlar', f, scope, directions, active, placeholder: __('Fan nomi, kodi yoki yo‘nalish'),
+    show: { year: true, dept: true, dir: true, course: true, semester: true, lang: true, langLabel: __('Tili yetishmaydi') },
+    sorts: [['name', 'Nomi bo‘yicha'], ['status', 'Hujjat holati bo‘yicha'], ['course', 'Kurs va semestr bo‘yicha'], ['dept', 'Kafedra bo‘yicha']],
+    extra: '<label class="fsel fsel-sm"><span>' + __('Hujjatlar') + '</span><select class="input select" name="hujjat" data-autosubmit><option value="">' + __('Hammasi') + '</option><option value="yoq"' + (f.status === 'yoq' ? ' selected' : '') + '>' + __('Yetishmaydi') + '</option><option value="bor"' + (f.status === 'bor' ? ' selected' : '') + '>' + __('To‘liq') + __('</option></select></label>'),
+  } }) %>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th><%= __('Fan nomi') %></th><th><%= __('Yo‘nalish') %></th><th><%= __('Kurs / semestr') %></th><th><%= __('Hujjatlar') %> (<%= year ? year.name : '' %>)</th><th class="num"><%= __('Yuklamalarda') %></th><th></th></tr></thead>
+    <tbody>
+    <% items.forEach((s) => { const m = docMap[s.id] || {}; %>
+    <tr>
+      <td><a href="/katalog/fanlar/<%= s.id %>"><b><%= s.name %></b></a><div class="small muted"><%= s.code ? s.code + ' · ' : '' %><%= scope.many ? (s.department_short || s.department_name) : '' %></div></td>
+      <td class="small"><%= s.direction || '—' %></td>
+      <td class="small nowrap"><%= s.course ? __('{n}-kurs', { n: s.course }) : '—' %><%= s.semester ? ', ' + C.SEMESTERS[s.semester] : '' %></td>
+      <td><div class="doc-mini">
+        <% Object.entries(C.SUBJECT_DOCS).forEach(([k, l]) => { %><div><span><%= l %></span><span class="lang-dots"><% Object.keys(C.DOC_LANGS).forEach((lg) => { %><span class="lang-tag <%= m[k] && m[k][lg] ? 'on' : '' %>" title="<%= l %> — <%= C.DOC_LANGS[lg] %>: <%= m[k] && m[k][lg] ? __('yuklangan') : __('yuklanmagan') %>"><%= C.DOC_LANG_SHORT[lg] %></span><% }) %></span></div><% }) %>
+      </div></td>
+      <td class="num"><%= s.n_loads %></td>
+      <td class="row-actions">
+        <a class="btn btn-xs btn-soft" href="/katalog/fanlar/<%= s.id %>"><%- h.icon('eye', 13) %> <%= __('Ochish') %></a>
+        <% if (role.manager) { %>
+        <a class="btn btn-xs" href="/katalog/fanlar/<%= s.id %>/tahrir" title="<%= __('Tahrirlash') %>" aria-label="<%= __('Tahrirlash') %>"><%- h.icon('edit', 13) %></a>
+        <form method="post" action="/katalog/fanlar/<%= s.id %>/ochirish" class="inline" data-confirm="<%= __('«{name}» fanini o‘chirasizmi?', { name: s.name }) %>"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-xs btn-ghost btn-danger" type="submit" title="<%= __('O‘chirish') %>" aria-label="<%= __('O‘chirish') %>"><%- h.icon('trash', 13) %></button></form>
+        <% } %></td>
+    </tr>
+    <% }) %>
+    <% if (!items.length) { %><tr><td colspan="6"><div class="empty"><p><%= active ? __('Shartlarga mos fan topilmadi.') : (role.manager ? __('Fanlar ro‘yxati bo‘sh. Birinchi fanni qo‘shing.') : __('Fanlar ro‘yxati hali bo‘sh. Fanlarni kafedra mudiri qo‘shadi.')) %></p></div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,23 @@
+<%- include('../partials/auth_head', { title: __('Tizimga kirish') }) %>
+      <h2><%= __('Tizimga kirish') %></h2>
+      <p class="lead"><%= __('Kafedra elektron kutubxonasiga login va parolingiz bilan kiring.') %></p>
+      <% messages.forEach((m) => { %><div class="msg <%= m.type %> mb"><span><%= __(m.text) %></span></div><% }) %>
+      <form method="post" action="/kirish" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="next" value="<%= next %>">
+        <% if (error) { %><div class="nonfield" role="alert"><%= __(error) %></div><% } %>
+        <div class="field">
+          <label for="id_username"><%= __('Login') %></label>
+          <div class="input-ic"><%- h.icon('user', 17) %><input class="input" id="id_username" name="username" value="<%= values.username || '' %>" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></div>
+        </div>
+        <div class="field">
+          <label for="id_password"><%= __('Parol') %></label>
+          <div class="input-ic"><%- h.icon('lock', 17) %><input class="input" type="password" id="id_password" name="password" autocomplete="current-password" required>
+            <button type="button" class="pw-toggle" data-pw-toggle="id_password" aria-label="<%= __('Parolni ko‘rsatish') %>"><%- h.icon('eye', 17) %></button></div>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit"><%= __('Kirish') %></button>
+      </form>
+      <% if (allowRegistration) { %>
+      <div class="auth-alt"><%= __('Hisobingiz yo‘qmi?') %> <a href="/royxatdan-otish"><%= __('Ro‘yxatdan o‘ting') %></a> <%= __('— kafedra mudiri tasdiqlagach kira olasiz.') %></div>
+      <% } %>
+<%- include('../partials/auth_foot') %>

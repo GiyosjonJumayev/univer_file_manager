@@ -1,0 +1,16 @@
+<%- include('../partials/head', { title: __('Kafedralar') }) %>
+<div class="page-head">
+  <div><h1><%= __('Kafedralar') %></h1><p class="sub"><%= __('Fakultet va dekan ma’lumotlari kalendar rejadagi «TASDIQLAYMAN» qismida ishlatiladi.') %></p></div>
+  <div class="actions"><a class="btn btn-primary" href="/boshqaruv/kafedralar/yangi"><%- h.icon('plus', 16) %> <%= __('Kafedra qo‘shish') %></a></div>
+</div>
+<div class="panel"><div class="table-wrap"><table class="data">
+  <thead><tr><th><%= __('Kafedra') %></th><th><%= __('Qisqa nomi') %></th><th><%= __('Fakultet') %></th><th><%= __('Dekan') %></th><th><%= __('Mudir') %></th><th class="num"><%= __('A’zolar') %></th><th></th></tr></thead>
+  <tbody>
+  <% items.forEach((d) => { %>
+  <tr><td><b><%= d.name %></b></td><td><%= d.short_name %></td><td><%= d.faculty %></td><td><%= d.dean_name %></td><td><%= d.head ? h.shortName(d.head) : '—' %></td><td class="num"><%= d.members %></td>
+    <td class="row-actions"><a class="btn btn-xs" href="/boshqaruv/kafedralar/<%= d.id %>"><%- h.icon('edit', 13) %> <%= __('Tahrirlash') %></a></td></tr>
+  <% }) %>
+  <% if (!items.length) { %><tr><td colspan="7"><div class="empty"><p><%= __('Hali kafedra yo‘q. Avval kafedra yarating, so‘ng mudir va o‘qituvchilarni qo‘shing.') %></p></div></td></tr><% } %>
+  </tbody>
+</table></div></div>
+<%- include('../partials/foot') %>

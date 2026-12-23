@@ -1,0 +1,31 @@
+<%- include('../partials/head', { title: __('Guruhlar') }) %>
+<div class="page-head">
+  <div><h1><%= __('Guruhlar') %></h1><p class="sub"><%= __('Akademik guruhlar: kurs va talabalar soni yuklama jadvaliga avtomatik tushadi, kalendar reja har bir guruh uchun alohida tuziladi.') %></p></div>
+  <% if (role.manager) { %><div class="actions"><a class="btn btn-primary" href="/katalog/guruhlar/yangi"><%- h.icon('plus', 16) %> <%= __('Guruh qo‘shish') %></a></div><% } %>
+</div>
+<div class="panel">
+  <%- include('../partials/filterbar', { fb: {
+    action: '/katalog/guruhlar', f, scope, directions, active, placeholder: __('Guruh, yo‘nalish yoki fakultet'),
+    show: { dept: true, dir: true, course: true },
+    sorts: [['course', 'Kurs bo‘yicha'], ['name', 'Nomi bo‘yicha'], ['students', 'Talabalar soni bo‘yicha'], ['dept', 'Kafedra bo‘yicha']],
+    extra: '<label class="fsel fsel-sm"><span>' + __('Ta’lim shakli') + '</span><select class="input select" name="form" data-autosubmit><option value="">' + __('Hammasi') + __('</option>') + Object.entries(C.GROUP_FORMS).map(([k, v]) => '<option value="' + k + '"' + (f.form === k ? ' selected' : '') + '>' + v + __('</option>')).join('') + __('</select></label>')
+      + '<label class="fsel fsel-sm"><span>' + __('Holat') + '</span><select class="input select" name="holat" data-autosubmit><option value="">' + __('Hammasi') + '</option><option value="faol"' + (f.status === 'faol' ? ' selected' : '') + '>' + __('Faol') + '</option><option value="nofaol"' + (f.status === 'nofaol' ? ' selected' : '') + '>' + __('Faol emas') + __('</option></select></label>'),
+  } }) %>
+  <div class="table-sum small muted"><%= __('{n} ta guruh', { n: totals.groups }) %> · <%= __('{n} nafar talaba', { n: totals.students }) %></div>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th><%= __('Guruh') %></th><th class="num"><%= __('Kurs') %></th><th class="num"><%= __('Talabalar') %></th><th><%= __('Ta’lim shakli') %></th><th><%= __('Fakultet / yo‘nalish') %></th><th><%= __('Holat') %></th><th></th></tr></thead>
+    <tbody>
+    <% items.forEach((g) => { %>
+    <tr><td><b><%= g.name %></b><% if (scope.many) { %><div class="small muted"><%= g.department_short || g.department_name %></div><% } %></td><td class="num"><%= g.course %></td><td class="num"><%= g.student_count %></td><td><%= C.GROUP_FORMS[g.form] || g.form %></td>
+      <td class="small"><%= g.faculty %><% if (g.direction) { %><div class="muted"><%= g.direction %></div><% } %></td>
+      <td><% if (g.is_active) { %><span class="badge good"><%= __('Faol') %></span><% } else { %><span class="badge"><%= __('Faol emas') %></span><% } %></td>
+      <td class="row-actions"><% if (role.manager) { %>
+        <a class="btn btn-xs" href="/katalog/guruhlar/<%= g.id %>" title="<%= __('Tahrirlash') %>" aria-label="<%= __('Tahrirlash') %>"><%- h.icon('edit', 13) %></a>
+        <form method="post" action="/katalog/guruhlar/<%= g.id %>/ochirish" class="inline" data-confirm="<%= __('«{name}» guruhini o‘chirasizmi?', { name: g.name }) %>"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-xs btn-ghost btn-danger" type="submit" title="<%= __('O‘chirish') %>" aria-label="<%= __('O‘chirish') %>"><%- h.icon('trash', 13) %></button></form>
+      <% } %></td></tr>
+    <% }) %>
+    <% if (!items.length) { %><tr><td colspan="7"><div class="empty"><p><%= active ? __('Shartlarga mos guruh topilmadi.') : (role.manager ? __('Guruhlar ro‘yxati bo‘sh. Birinchi guruhni qo‘shing.') : __('Guruhlar ro‘yxati bo‘sh. Guruhlarni kafedra mudiri qo‘shadi.')) %></p></div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+<%- include('../partials/foot') %>

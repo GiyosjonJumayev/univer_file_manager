@@ -1,0 +1,26 @@
+<%- include('../partials/head', { title: __('O‘quv yillari') }) %>
+<div class="page-head">
+  <div><h1><%= __('O‘quv yillari') %></h1><p class="sub"><%= __('O‘quv yili yakunlanganda ma’lumotlar muzlatiladi: o‘qituvchilar va mudirlar o‘zgartira olmaydi, o‘quv bo‘limi yakuniy natijalarni ko‘radi. Kerak bo‘lsa, administrator qayta ochishi mumkin.') %></p></div>
+  <div class="actions"><a class="btn btn-primary" href="/boshqaruv/oquv-yillari/yangi"><%- h.icon('plus', 16) %> <%= __('O‘quv yili qo‘shish') %></a></div>
+</div>
+<div class="panel"><div class="table-wrap"><table class="data">
+  <thead><tr><th><%= __('O‘quv yili') %></th><th><%= __('Davri') %></th><th><%= __('Holati') %></th><th></th></tr></thead>
+  <tbody>
+  <% items.forEach((y) => { %>
+  <tr>
+    <td><b><%= y.name %></b><% if (y.is_current) { %> <span class="badge info"><%= __('Joriy') %></span><% } %></td>
+    <td><%= h.fmtDate(y.start_date) %> — <%= h.fmtDate(y.end_date) %></td>
+    <td><% if (y.is_closed) { %><span class="badge"><%- h.icon('lock', 12) %> <%= __('Yakunlangan {0}', { 0: h.fmtDateTime(y.closed_at).slice(0, 10) }) %></span><% } else { %><span class="badge good"><%= __('Ochiq') %></span><% } %></td>
+    <td class="row-actions">
+      <a class="btn btn-xs" href="/boshqaruv/oquv-yillari/<%= y.id %>"><%- h.icon('edit', 13) %> <%= __('Tahrirlash') %></a>
+      <form method="post" action="/boshqaruv/oquv-yillari/<%= y.id %>/yakunlash" class="inline" data-confirm="<%= y.is_closed ? y.name + ' o‘quv yilini qayta ochasizmi?' : y.name + __(' o‘quv yilini yakunlaysizmi? Shundan so‘ng o‘qituvchilar ma’lumotlarni o‘zgartira olmaydi.') %>">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-xs <%= y.is_closed ? 'btn-ghost' : 'btn-danger' %>" type="submit"><% if (y.is_closed) { %><%= __('Qayta ochish') %><% } else { %><%- h.icon('lock', 13) %> <%= __('Yakunlash') %><% } %></button>
+      </form>
+    </td>
+  </tr>
+  <% }) %>
+  <% if (!items.length) { %><tr><td colspan="4" class="muted"><%= __('O‘quv yillari yo‘q.') %></td></tr><% } %>
+  </tbody>
+</table></div></div>
+<%- include('../partials/foot') %>

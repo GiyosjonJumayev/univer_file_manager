@@ -1,0 +1,111 @@
+<%- include('../partials/head', { title: s.name }) %>
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="/katalog/fanlar"><%= __('Fanlar') %></a> / <%= __('Fan sahifasi') %></div>
+    <h1><%= s.name %></h1>
+    <p class="sub"><%= s.department_name %><%= s.code ? ' · ' + __('kodi') + ' ' + s.code : '' %><%= Number(s.credits) ? ' · ' + __('{n} kredit', { n: h.num(s.credits) }) : '' %></p>
+    <div class="meta-chips">
+      <% if (s.direction) { %><span class="chip-static"><%- h.icon('layers', 13) %> <%= s.direction %></span><% } %>
+      <% if (s.course) { %><span class="chip-static"><%= __('{n}-kurs', { n: s.course }) %></span><% } %>
+      <% if (s.semester) { %><span class="chip-static"><%= C.SEMESTERS[s.semester] %></span><% } %>
+      <span class="chip-static"><%- h.icon('globe', 13) %> <%= __('O‘qitish tili') %>: <%= C.DOC_LANGS[s.lang] || C.DOC_LANGS.uz %></span>
+    </div>
+  </div>
+  <% if (canManage) { %><div class="actions">
+    <a class="btn" href="/katalog/fanlar/<%= s.id %>/tahrir"><%- h.icon('edit', 16) %> <%= __('Tahrirlash') %></a>
+  </div><% } %>
+</div>
+
+<% if (!year) { %>
+<div class="callout warn mb"><%- h.icon('calendar', 18) %><div><%= __('O‘quv yili tanlanmagan. Administrator o‘quv yilini qo‘shishi kerak.') %></div></div>
+<% } else { %>
+<div class="callout <%= st.complete ? '' : 'warn' %> mb"><%- h.icon(st.complete ? 'check' : 'clipboard', 18) %>
+  <div>
+    <b><%= __('{year} o‘quv yili', { year: year.name }) %>:</b>
+    <% if (st.complete) { %><%= __('sillabus va fan dasturi yuklangan.') %><% } else { %><%= __('hujjatlar to‘liq emas.') %><% } %>
+    <%= __('Har bir hujjat o‘zbek, rus va ingliz tilida alohida yuklanadi; har bir til varianti bir martadan — yuklangandan so‘ng almashtirib bo‘lmaydi.') %>
+    <% if (year.is_closed) { %><br><b><%- h.icon('lock', 13) %> <%= __('Bu o‘quv yili yakunlangan — yangi hujjat yuklab bo‘lmaydi.') %></b><% } %>
+  </div>
+</div>
+
+<div class="grid grid-2 doc-cards">
+  <% Object.entries(C.SUBJECT_DOCS).forEach(([type, label]) => { const byLang = docs[type] || {}; const n = Object.keys(byLang).length; %>
+  <div class="panel doc-card <%= n ? 'has' : 'missing' %>">
+    <div class="panel-head">
+      <h2><%- h.icon(type === 'sillabus' ? 'list' : 'book', 18) %> <%= label %></h2>
+      <span class="badge <%= n === 3 ? 'good' : n ? 'info' : 'warn' %>"><%= __('{n} / 3 til', { n }) %></span>
+    </div>
+    <div class="lang-slots">
+      <% Object.entries(C.DOC_LANGS).forEach(([lg, lname]) => { const d = byLang[lg]; %>
+      <div class="lang-slot <%= d ? 'ok' : '' %>">
+        <span class="lang-tag"><%= C.DOC_LANG_SHORT[lg] %></span>
+        <% if (d) { %>
+          <div class="slot-main">
+            <b class="slot-file" title="<%= d.file_name %>"><%= d.file_name %></b>
+            <span class="slot-meta"><%= h.filesize(d.file_size) %> · <%= h.shortName(d.uploader_name || '') %> · <%= h.fmtDateTime(d.created_at) %> · <%= __('{n} marta yuklab olingan', { n: d.download_count }) %></span>
+          </div>
+          <div class="slot-actions">
+            <% if (d.file_ext === 'pdf') { %><a class="icon-link" href="/katalog/hujjat/<%= d.id %>?view=1" target="_blank" rel="noopener" title="<%= __('Ko‘rish') %>" aria-label="<%= __('Ko‘rish') %>"><%- h.icon('eye', 16) %></a><% } %>
+            <a class="icon-link" href="/katalog/hujjat/<%= d.id %>" title="<%= __('Yuklab olish') %>" aria-label="<%= __('Yuklab olish') %>"><%- h.icon('download', 16) %></a>
+            <% if (canManage) { %>
+            <form method="post" action="/katalog/hujjat/<%= d.id %>/ochirish" class="inline" data-confirm="<%= __('{doc} o‘chirilsinmi? Shundan so‘ng to‘g‘ri faylni qayta yuklash mumkin bo‘ladi.', { doc: label + ' (' + lname + ')' }) %>">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <button class="icon-link danger" type="submit" title="<%= __('O‘chirish') %>" aria-label="<%= __('O‘chirish') %>"><%- h.icon('trash', 16) %></button>
+            </form>
+            <% } %>
+          </div>
+        <% } else if (canUpload) { %>
+          <div class="slot-main"><span class="muted"><%= lname %> — <%= __('yuklanmagan') %></span></div>
+          <form method="post" action="/katalog/fanlar/<%= s.id %>/hujjat/<%= type %>/<%= lg %>" enctype="multipart/form-data" class="slot-actions">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="year_id" value="<%= year.id %>">
+            <label class="btn btn-sm btn-soft upload-btn"><%- h.icon('upload', 14) %> <span><%= __('Yuklash') %></span>
+              <input type="file" name="file" accept="<%= allowed.map((e) => '.' + e).join(',') %>" data-autoupload="<%= label %> (<%= lname %>)" data-max-mb="<%= maxMb %>" aria-label="<%= label %> — <%= lname %>">
+            </label>
+          </form>
+        <% } else { %>
+          <div class="slot-main"><span class="muted"><%= lname %> — <%= __('yuklanmagan') %></span></div>
+        <% } %>
+      </div>
+      <% }) %>
+    </div>
+  </div>
+  <% }) %>
+</div>
+<p class="lock-note"><%- h.icon('lock', 13) %> <%= __('Ruxsat etilgan formatlar: {ext}, {mb} MB gacha.', { ext: allowed.join(', ').toUpperCase(), mb: maxMb }) %> <%= canManage ? __('Xato fayl bo‘lsa, o‘chirib, yangisini yuklang.') : __('Xato bo‘lsa, kafedra mudiriga murojaat qiling.') %></p>
+<% } %>
+
+<% if (history.length) { %>
+<div class="panel mt">
+  <div class="panel-head"><h3><%= __('Oldingi o‘quv yillari hujjatlari') %></h3><span class="hint"><%= history.length %></span></div>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th><%= __('O‘quv yili') %></th><th><%= __('Hujjat') %></th><th><%= __('Til') %></th><th><%= __('Fayl') %></th><th><%= __('Yuklagan') %></th><th></th></tr></thead>
+    <tbody>
+      <% history.forEach((d) => { %>
+      <tr><td class="nowrap"><%= d.year_name %></td><td><%= C.SUBJECT_DOCS[d.doc_type] %></td><td><span class="lang-tag sm"><%= C.DOC_LANG_SHORT[d.lang] %></span></td>
+        <td class="small"><span class="ext <%= d.file_ext %>"><%= d.file_ext %></span> <%= d.file_name %></td><td class="small"><%= h.shortName(d.uploader_name || '') %></td>
+        <td class="row-actions"><a class="btn btn-xs btn-soft" href="/katalog/hujjat/<%= d.id %>"><%- h.icon('download', 13) %></a></td></tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+</div>
+<% } %>
+
+<div class="grid grid-2 mt">
+  <div class="panel">
+    <div class="panel-head"><h3><%= __('Fanni o‘qitayotgan o‘qituvchilar') %></h3><span class="hint"><%= teachers.length %></span></div>
+    <ul class="list">
+      <% teachers.forEach((tc) => { %><li><span class="avatar avatar-sm"><%= h.initials(tc.full_name) %></span><div class="grow">
+        <% if (role.supervisor) { %><a class="t" href="/oqituvchilar/<%= tc.id %>"><%= tc.full_name %></a><% } else { %><span class="t"><%= tc.full_name %></span><% } %></div></li><% }) %>
+      <% if (!teachers.length) { %><li class="muted small"><%= __('Bu fan hali hech kimning yuklamasiga kiritilmagan.') %></li><% } %>
+    </ul>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3><%= __('Guruhlar (kalendar rejalar)') %></h3><span class="hint"><%= groups.length %></span></div>
+    <ul class="list">
+      <% groups.forEach((g) => { %><li><div class="grow"><span class="t"><%= g.name %></span></div><span class="small muted"><%= g.year_name %></span></li><% }) %>
+      <% if (!groups.length) { %><li class="muted small"><%= __('Kalendar rejalar hali tuzilmagan.') %></li><% } %>
+    </ul>
+  </div>
+</div>
+<%- include('../partials/foot') %>

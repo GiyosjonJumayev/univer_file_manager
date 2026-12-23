@@ -1,0 +1,18 @@
+<%- include('../partials/head', { title: __('Parolni tasdiqlang') }) %>
+<div class="reauth-wrap">
+  <form method="post" action="/tasdiqlash" class="panel reauth-card" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="next" value="<%= next %>">
+    <div class="reauth-ic"><%- h.icon('shield', 26) %></div>
+    <h1><%= __('Shaxsingizni tasdiqlang') %></h1>
+    <p class="muted"><%= __('Bu bo‘limda boshqa foydalanuvchilarning login va parollari bor. Davom etish uchun o‘z parolingizni kiriting — keyingi {0} daqiqa davomida qayta so‘ralmaydi.', { 0: config.reauthMinutes }) %></p>
+    <div class="field <%= error ? 'has-error' : '' %>">
+      <label for="id_password"><%= __('Parolingiz') %></label>
+      <div class="input-ic"><%- h.icon('lock', 17) %><input class="input" type="password" id="id_password" name="password" autocomplete="current-password" required autofocus>
+        <button type="button" class="pw-toggle" data-pw-toggle="id_password" aria-label="<%= __('Parolni ko‘rsatish') %>"><%- h.icon('eye', 17) %></button></div>
+      <% if (error) { %><ul class="errorlist"><li><%= __(error) %></li></ul><% } %>
+    </div>
+    <div class="btn-row"><button class="btn btn-primary" type="submit"><%- h.icon('check', 16) %> <%= __('Tasdiqlash') %></button><a class="btn btn-ghost" href="/boshqaruv/foydalanuvchilar"><%= __('Bekor qilish') %></a></div>
+  </form>
+</div>
+<%- include('../partials/foot') %>

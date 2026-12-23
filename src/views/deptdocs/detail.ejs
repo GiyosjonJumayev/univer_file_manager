@@ -1,0 +1,77 @@
+<%- include('../partials/head', { title: d.title }) %>
+<% const n = Object.keys(files).length; %>
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="/kafedra-hujjatlari"><%= __('Kafedra hujjatlari') %></a> / <a href="/kafedra-hujjatlari?cat=<%= d.category %>"><%= C.DEPT_DOC_CATEGORIES[d.category] %></a></div>
+    <h1><%= d.title %></h1>
+    <p class="sub"><%= d.department_name %></p>
+    <div class="meta-chips">
+      <span class="chip-static"><%- h.icon('folder', 13) %> <%= C.DEPT_DOC_CATEGORIES[d.category] %></span>
+      <% if (d.number) { %><span class="chip-static">№ <%= d.number %></span><% } %>
+      <% if (d.doc_date) { %><span class="chip-static"><%- h.icon('calendar', 13) %> <%= h.fmtDate(d.doc_date) %></span><% } %>
+      <% if (d.year_name) { %><span class="chip-static"><%= d.year_name %><%= d.semester ? ', ' + C.SEMESTERS[d.semester] : '' %></span><% } %>
+      <% if (d.direction) { %><span class="chip-static"><%- h.icon('layers', 13) %> <%= d.direction %></span><% } %>
+    </div>
+  </div>
+  <div class="actions">
+    <% if (canEdit) { %><a class="btn" href="/kafedra-hujjatlari/<%= d.id %>/tahrir"><%- h.icon('edit', 16) %> <%= __('Tahrirlash') %></a><% } %>
+    <% if (canDelete) { %>
+    <form method="post" action="/kafedra-hujjatlari/<%= d.id %>/ochirish" class="inline" data-confirm="<%= __('«{title}» hujjati va uning barcha til variantlari o‘chirilsinmi?', { title: d.title }) %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-ghost btn-danger" type="submit"><%- h.icon('trash', 16) %> <%= __('O‘chirish') %></button>
+    </form>
+    <% } %>
+  </div>
+</div>
+
+<div class="grid grid-main">
+  <div class="panel doc-card <%= n ? 'has' : 'missing' %>">
+    <div class="panel-head"><h2><%- h.icon('globe', 18) %> <%= __('Til variantlari') %></h2><span class="badge <%= n === 3 ? 'good' : n ? 'info' : 'warn' %>"><%= __('{n} / 3 til', { n }) %></span></div>
+    <div class="lang-slots">
+      <% Object.entries(C.DOC_LANGS).forEach(([lg, ln]) => { const x = files[lg]; %>
+      <div class="lang-slot <%= x ? 'ok' : '' %>">
+        <span class="lang-tag"><%= C.DOC_LANG_SHORT[lg] %></span>
+        <% if (x) { %>
+          <div class="slot-main"><b class="slot-file" title="<%= x.file_name %>"><%= x.file_name %></b>
+            <span class="slot-meta"><%= h.filesize(x.file_size) %> · <%= h.shortName(x.uploader_name || '') %> · <%= h.fmtDateTime(x.created_at) %> · <%= __('{n} marta yuklab olingan', { n: x.download_count }) %></span></div>
+          <div class="slot-actions">
+            <% if (x.file_ext === 'pdf') { %><a class="icon-link" href="/kafedra-hujjatlari/fayl/<%= x.id %>?view=1" target="_blank" rel="noopener" title="<%= __('Ko‘rish') %>" aria-label="<%= __('Ko‘rish') %>"><%- h.icon('eye', 16) %></a><% } %>
+            <a class="icon-link" href="/kafedra-hujjatlari/fayl/<%= x.id %>" title="<%= __('Yuklab olish') %>" aria-label="<%= __('Yuklab olish') %>"><%- h.icon('download', 16) %></a>
+            <% if (canDelete) { %>
+            <form method="post" action="/kafedra-hujjatlari/fayl/<%= x.id %>/ochirish" class="inline" data-confirm="<%= __('{lang} varianti o‘chirilsinmi? Shundan so‘ng to‘g‘ri faylni qayta yuklash mumkin bo‘ladi.', { lang: ln }) %>">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <button class="icon-link danger" type="submit" title="<%= __('O‘chirish') %>" aria-label="<%= __('O‘chirish') %>"><%- h.icon('trash', 16) %></button>
+            </form>
+            <% } %>
+          </div>
+        <% } else if (canUpload) { %>
+          <div class="slot-main"><span class="muted"><%= ln %> — <%= __('yuklanmagan') %></span></div>
+          <form method="post" action="/kafedra-hujjatlari/<%= d.id %>/fayl" enctype="multipart/form-data" class="slot-actions">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <label class="btn btn-sm btn-soft upload-btn"><%- h.icon('upload', 14) %> <span><%= __('Yuklash') %></span>
+              <input type="file" name="file_<%= lg %>" accept="<%= allowed.map((e) => '.' + e).join(',') %>" data-autoupload="<%= ln %>" data-max-mb="<%= maxMb %>" aria-label="<%= ln %>">
+            </label>
+          </form>
+        <% } else { %>
+          <div class="slot-main"><span class="muted"><%= ln %> — <%= __('yuklanmagan') %></span></div>
+        <% } %>
+      </div>
+      <% }) %>
+    </div>
+    <p class="lock-note" style="padding:0 18px 16px"><%- h.icon('lock', 13) %> <%= __('Har bir til varianti bir marta yuklanadi. Xato bo‘lsa, kafedra mudiri o‘chiradi va shundan so‘ng to‘g‘risini yuklash mumkin.') %></p>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3><%= __('Ma’lumotlar') %></h3></div>
+    <div class="panel-body">
+      <dl class="kv">
+        <dt><%= __('Kafedra') %></dt><dd><%= d.department_name %></dd>
+        <dt><%= __('Turkum') %></dt><dd><%= C.DEPT_DOC_CATEGORIES[d.category] %></dd>
+        <dt><%= __('O‘quv yili') %></dt><dd><%= d.year_name || __('Yilga bog‘lanmagan') %></dd>
+        <dt><%= __('Kiritgan') %></dt><dd><%= d.author_name || '—' %></dd>
+        <dt><%= __('Kiritilgan') %></dt><dd><%= h.fmtDateTime(d.created_at) %></dd>
+      </dl>
+      <% if (d.note) { %><p class="note-text"><%= d.note %></p><% } %>
+    </div>
+  </div>
+</div>
+<%- include('../partials/foot') %>

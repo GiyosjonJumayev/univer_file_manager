@@ -1,0 +1,33 @@
+<%
+/* Umumiy maydon: f = { name, label, type, value, error, required, options:[[v,l]], help, span, placeholder, min, max, step, multiple, rows, list, empty } */
+const type = f.type || 'text';
+const id = 'id_' + f.name.replace(/[^\w]/g, '_');
+const val = f.value === null || f.value === undefined ? '' : f.value;
+const L = (x) => (x === undefined || x === null || x === '' ? x : __(String(x)));
+const cls = 'field' + (f.error ? ' has-error' : '') + (f.span ? ' span-2' : '');
+%>
+<% if (type === 'checkbox') { %>
+<div class="<%= cls %> field-check">
+  <input type="checkbox" class="check" id="<%= id %>" name="<%= f.name %>" <%= val && val !== '0' ? 'checked' : '' %>>
+  <label for="<%= id %>"><%= L(f.label) %><% if (f.help) { %><span class="help" style="display:block;font-weight:400"><%= L(f.help) %></span><% } %></label>
+  <% if (f.error) { %><ul class="errorlist"><li><%= L(f.error) %></li></ul><% } %>
+</div>
+<% } else { %>
+<div class="<%= cls %>">
+  <label for="<%= id %>"><%= L(f.label) %><% if (f.required) { %><span class="req" aria-hidden="true">*</span><% } %></label>
+  <% if (type === 'select') { const sel = f.multiple ? (Array.isArray(val) ? val.map(String) : []) : [String(val)]; %>
+  <select class="input <%= f.multiple ? 'multi' : 'select' %>" id="<%= id %>" name="<%= f.name %>" <%= f.multiple ? 'multiple size=' + (f.size || 7) : '' %> <%= f.required && !f.multiple ? 'required' : '' %>>
+    <% if (!f.multiple && f.empty !== false) { %><option value=""><%= L(f.empty || __('— tanlang —')) %></option><% } %>
+    <% (f.options || []).forEach(([v, l]) => { %><option value="<%= v %>" <%= sel.includes(String(v)) ? 'selected' : '' %>><%= L(l) %></option><% }) %>
+  </select>
+  <% } else if (type === 'textarea') { %>
+  <textarea class="input textarea" id="<%= id %>" name="<%= f.name %>" rows="<%= f.rows || 3 %>" <%= f.required ? 'required' : '' %> placeholder="<%= L(f.placeholder) || '' %>"><%= val %></textarea>
+  <% } else { %>
+  <input class="input <%= type === 'number' ? 'num-left' : '' %>" type="<%= type %>" id="<%= id %>" name="<%= f.name %>" value="<%= val %>"
+    <%= f.required ? 'required' : '' %> <% if (f.min !== undefined) { %>min="<%= f.min %>"<% } %> <% if (f.max !== undefined) { %>max="<%= f.max %>"<% } %>
+    <% if (f.step) { %>step="<%= f.step %>"<% } %> <% if (f.list) { %>list="<%= f.list %>"<% } %> <% if (f.autocomplete) { %>autocomplete="<%= f.autocomplete %>"<% } %> placeholder="<%= L(f.placeholder) || '' %>">
+  <% } %>
+  <% if (f.help) { %><div class="help"><%= L(f.help) %></div><% } %>
+  <% if (f.error) { %><ul class="errorlist"><li><%= L(f.error) %></li></ul><% } %>
+</div>
+<% } %>

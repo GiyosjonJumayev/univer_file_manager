@@ -1,0 +1,56 @@
+<%- include('../partials/head', { title: __('O‘quv yuklama'), sectionClass: 'sec-oquv' }) %>
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="/oquv/ish-reja/<%= teacher.id %>"><%= __('Shaxsiy ish reja') %></a> / <%= teacher.short_name %></div>
+    <h1><%= load ? 'Yuklamani tahrirlash' : __('Fan bo‘yicha yuklama qo‘shish') %></h1>
+    <p class="sub"><%= __('Fan, guruhlar va mashg‘ulot turlari bo‘yicha soatlarni kiriting. Kurs, talabalar va akademguruhlar soni bo‘sh qoldirilsa, tanlangan guruhlardan hisoblanadi.') %></p>
+  </div>
+</div>
+<form method="post" class="panel" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <% if (errors._) { %><div class="nonfield" style="margin:18px 18px 0"><%= __(errors._) %></div><% } %>
+  <div class="form-section">
+    <h3><%= __('Fan va guruhlar') %></h3>
+    <% if (canAddCatalog) { %><p class="lead"><%= __('Ro‘yxatda kerakli fan yoki guruh yo‘qmi?') %> <a href="/katalog/fanlar/yangi?next=<%= encodeURIComponent(path) %>"><%= __('Fan qo‘shish') %></a> <%= __('yoki') %> <a href="/katalog/guruhlar/yangi?next=<%= encodeURIComponent(path) %>"><%= __('guruh qo‘shish') %></a>.</p>
+    <% } else { %><p class="lead"><%= __('Ro‘yxatda kerakli fan yoki guruh yo‘qmi? Yangi fan va guruhlarni kafedra mudiri qo‘shadi — unga murojaat qiling.') %></p><% } %>
+    <div class="form-grid">
+      <div>
+        <%- include('../partials/field', { f: { name: 'semester', label: __('Semestr'), type: 'select', required: true, empty: false, value: values.semester, options: Object.entries(C.SEMESTERS), error: errors.semester } }) %>
+        <%- include('../partials/field', { f: { name: 'subject_id', label: __('Fan'), type: 'select', required: true, value: values.subject_id, options: subjects.map((s) => [s.id, s.name]), error: errors.subject_id } }) %>
+        <%- include('../partials/field', { f: { name: 'groups_label', label: __('Guruh(lar) yozuvi'), value: values.groups_label, error: errors.groups_label, help: __('Bo‘sh qoldirilsa avtomatik tuziladi, masalan: ATK 25-01/02') } }) %>
+      </div>
+      <div>
+        <%- include('../partials/field', { f: { name: 'group_ids', label: __('Guruh(lar)'), type: 'select', multiple: true, size: 8, value: (values.group_ids || []).map(String), options: groups.map((g) => [g.id, g.name + ' (' + __('{n}-kurs', { n: g.course }) + ', ' + __('{n} nafar talaba', { n: g.student_count }) + ')']), error: errors.group_ids, help: __('Ctrl (Mac: ⌘) tugmasi bilan bir nechta guruh tanlash mumkin') } }) %>
+      </div>
+    </div>
+    <div class="form-grid-3">
+      <%- include('../partials/field', { f: { name: 'course', label: __('Kurs'), type: 'number', min: 1, max: 6, value: values.course, error: errors.course } }) %>
+      <%- include('../partials/field', { f: { name: 'student_count', label: __('Talabalar soni'), type: 'number', min: 0, value: values.student_count, error: errors.student_count } }) %>
+      <%- include('../partials/field', { f: { name: 'academic_groups', label: __('Akademguruhlar soni'), type: 'number', min: 0, value: values.academic_groups, error: errors.academic_groups } }) %>
+    </div>
+  </div>
+  <div class="form-section">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap">
+      <div><h3><%= __('Soatlar') %></h3><p class="lead"><%= __('r — reja bo‘yicha; h — haqiqatda bajarilgan. Haqiqiy soatlarni o‘quv yili davomida to‘ldirib borish mumkin.') %></p></div>
+      <button type="button" class="btn btn-sm" data-copy-plan><%- h.icon('copy', 15) %> <%= __('Rejani haqiqatga ko‘chirish') %></button>
+    </div>
+    <table class="hours-grid">
+      <thead><tr><th><%= __('Yuklama turi') %></th><th><%= __('r (reja)') %></th><th><%= __('h (haqiqat)') %></th></tr></thead>
+      <tbody>
+      <% loadTypes.forEach(([c, l]) => { %>
+        <tr><td><%= l %><% if (errors[c + '_r'] || errors[c + '_h']) { %><ul class="errorlist"><li><%= errors[c + '_r'] || errors[c + '_h'] %></li></ul><% } %></td>
+          <td class="c"><input class="input hours" type="number" min="0" step="0.5" inputmode="decimal" name="<%= c %>_r" value="<%= h.num(values[c + '_r']).replace(',', '.') %>" aria-label="<%= __('{0} — reja', { 0: l }) %>"></td>
+          <td class="c"><input class="input hours" type="number" min="0" step="0.5" inputmode="decimal" name="<%= c %>_h" value="<%= h.num(values[c + '_h']).replace(',', '.') %>" aria-label="<%= __('{0} — haqiqat', { 0: l }) %>"></td></tr>
+      <% }) %>
+      </tbody>
+      <tfoot><tr><td><%= __('Hammasi') %></td><td data-total="r">0</td><td data-total="h">0</td></tr></tfoot>
+    </table>
+    <div class="mt"><%- include('../partials/field', { f: { name: 'note', label: __('Izoh'), value: values.note, error: errors.note } }) %></div>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit"><%= __('Saqlash') %></button>
+    <% if (!load) { %><button class="btn" type="submit" name="add_another" value="1"><%= __('Saqlash va yana qo‘shish') %></button><% } %>
+    <a class="btn btn-ghost" href="/oquv/ish-reja/<%= teacher.id %>"><%= __('Bekor qilish') %></a>
+  </div>
+</form>
+<%- include('../partials/foot') %>

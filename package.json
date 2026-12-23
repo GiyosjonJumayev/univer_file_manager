@@ -1,0 +1,38 @@
+{
+  "name": "kafedra-elektron-kutubxona",
+  "version": "2.0.0",
+  "description": "Kafedra elektron kutubxonasi: o'quv, o'quv-uslubiy, ilmiy-tadqiqot va ma'naviy-ma'rifiy ishlar tizimi",
+  "main": "src/server.js",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "migrate": "node scripts/migrate.js",
+    "seed": "node scripts/seed.js",
+    "create-admin": "node scripts/create-admin.js",
+    "test": "node --test --test-force-exit test/app.test.js",
+    "init-env": "node scripts/init-env.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "archiver": "^8.0.0",
+    "dotenv": "^18.0.8",
+    "ejs": "^7.0.2",
+    "exceljs": "^4.4.0",
+    "express": "^4.22.3",
+    "express-session": "^1.19.0",
+    "helmet": "^8.3.0",
+    "multer": "^2.4.0",
+    "pdfkit": "^0.20.2",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.1"
+  },
+  "overrides": {
+    "uuid": "^11.1.1"
+  }
+}

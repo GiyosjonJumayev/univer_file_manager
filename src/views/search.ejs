@@ -1,0 +1,53 @@
+<%- include('partials/head', { title: q ? q + ' — qidiruv' : __('Qidiruv') }) %>
+<%
+  const mark = (text) => {
+    const t = String(text || '');
+    if (!q) return h.escapeHtml(t);
+    const i = t.toLowerCase().indexOf(q.toLowerCase());
+    if (i < 0) return h.escapeHtml(t);
+    return h.escapeHtml(t.slice(0, i)) + '<mark>' + h.escapeHtml(t.slice(i, i + q.length)) + '</mark>' + h.escapeHtml(t.slice(i + q.length));
+  };
+%>
+<div class="page-head"><div>
+  <h1><%= __('Qidiruv') %></h1>
+  <p class="sub"><% if (q.length >= 2) { %><%= __('«{0}» bo‘yicha {1} ta natija', { 0: q, 1: total }) %><% } else { %><%= __('Ishlar, fanlar, guruhlar va o‘qituvchilarni bitta joydan qidiring. Kamida 2 ta belgi kiriting.') %><% } %></p>
+</div></div>
+
+<form class="panel mb search-big" method="get" action="/qidiruv" role="search">
+  <%- h.icon('search', 20) %><input class="input" type="search" name="q" value="<%= q %>" placeholder="<%= __('Masalan: ma’lumotlar bazasi, Rahimov, ATK 25') %>" autofocus maxlength="100" aria-label="<%= __('Qidiruv so‘rovi') %>">
+  <button class="btn btn-primary" type="submit"><%= __('Qidirish') %></button>
+</form>
+
+<% if (q.length >= 2 && !total) { %>
+<div class="panel"><div class="empty"><%- h.icon('search', 30, 'ic') %><h3><%= __('Hech narsa topilmadi') %></h3><p><%= __('So‘zni qisqartirib yoki boshqacha yozib ko‘ring. Qidiruv katta-kichik harfni farqlamaydi.') %></p></div></div>
+<% } %>
+
+<% if (people.length) { %>
+<div class="panel mb"><div class="panel-head"><h2><%= __('O‘qituvchilar') %></h2><span class="hint"><%= people.length %></span></div>
+  <ul class="list">
+    <% people.forEach((t) => { %><li><span class="avatar avatar-sm"><%= h.initials(t.full_name) %></span><div class="grow"><a class="t" href="/oqituvchilar/<%= t.id %>"><%- mark(t.full_name) %></a><span class="s"><%= t.position %><%= t.department_short ? ' · ' + t.department_short : '' %></span></div></li><% }) %>
+  </ul></div>
+<% } %>
+
+<% if (works.length) { %>
+<div class="panel mb"><div class="panel-head"><h2><%= __('Ishlar') %></h2><span class="hint"><%= works.length %><%= works.length === 30 ? '+' : '' %></span></div>
+  <ul class="list">
+    <% works.forEach((w) => { %><li class="sec-<%= w.section %>"><span class="tag"><%= w.kind_label %></span><div class="grow"><a class="t" href="/ish/<%= w.id %>"><%- mark(w.title) %></a><span class="s"><%- mark(w.teacher_name) %> · <%= w.year_name %><%= w.source ? ' · ' : '' %><%- w.source ? mark(w.source) : '' %></span></div><%- include('partials/work_status', { w }) %></li><% }) %>
+  </ul></div>
+<% } %>
+
+<div class="grid grid-2">
+<% if (subjects.length) { %>
+<div class="panel"><div class="panel-head"><h2><%= __('Fanlar') %></h2><span class="hint"><%= subjects.length %></span></div>
+  <ul class="list">
+    <% subjects.forEach((s) => { %><li><div class="grow"><a class="t" href="/katalog/fanlar/<%= s.id %>"><%- mark(s.name) %></a><span class="s"><%= s.code || s.department_name %></span></div><span class="badge <%= Number(s.docs) === 2 ? 'good' : 'warn' %>"><%= __('{0}/2 hujjat', { 0: s.docs }) %></span></li><% }) %>
+  </ul></div>
+<% } %>
+<% if (groups.length) { %>
+<div class="panel"><div class="panel-head"><h2><%= __('Guruhlar') %></h2><span class="hint"><%= groups.length %></span></div>
+  <ul class="list">
+    <% groups.forEach((g) => { %><li><div class="grow"><span class="t"><%- mark(g.name) %></span><span class="s"><%= __('{0}-kurs · {1} talaba{2}', { 0: g.course, 1: g.student_count, 2: g.direction ? ' · ' + g.direction : '' }) %></span></div></li><% }) %>
+  </ul></div>
+<% } %>
+</div>
+<%- include('partials/foot') %>

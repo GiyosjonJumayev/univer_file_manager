@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="<%= uiLang %>" data-theme="<%= theme %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= __('{0} — {1} kafedra kutubxonasi', { 0: title, 1: settings.institute_short }) %></title>
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/img/campus.webp" as="image" type="image/webp">
+  <link rel="stylesheet" href="/static/css/app.css?v=8">
+</head>
+<body class="auth-body"<% if (jsI18n) { %> data-i18n="<%= jsI18n %>"<% } %>>
+<div class="auth2">
+  <aside class="auth-photo">
+    <picture>
+      <source srcset="/static/img/campus-sm.webp 900w, /static/img/campus.webp 1600w" sizes="(max-width: 960px) 100vw, 55vw" type="image/webp">
+      <img src="/static/img/campus.jpg" alt="<%= __('{0} universiteti binosi', { 0: settings.institute_short }) %>" width="1600" height="1067" fetchpriority="high">
+    </picture>
+    <div class="auth-photo-shade"></div>
+    <div class="auth-photo-text">
+      <div class="brand" style="padding:0">
+        <span class="brand-mark"><%- h.icon('book', 22) %></span>
+        <span><span class="brand-name"><%= __('Kafedra kutubxonasi') %></span><span class="brand-sub" style="color:#c9d6ea"><%= settings.institute_short %></span></span>
+      </div>
+      <div>
+        <h1><%= __('Kafedraning barcha ishlari bir joyda') %></h1>
+        <p><%= __('Shaxsiy ish reja va kalendar rejalar, darslik va qo‘llanmalar, maqola va tezislar, ma’naviy-ma’rifiy tadbirlar. Rejadan haqiqatgacha — hisobot bir tugmada.') %></p>
+        <div class="auth-sections">
+          <div class="sec-oquv"><i></i> <%= __('O‘quv ishlari') %></div>
+          <div class="sec-uslubiy"><i></i> <%= __('O‘quv-uslubiy ishlar') %></div>
+          <div class="sec-ilmiy"><i></i> <%= __('Ilmiy-tadqiqot ishlari') %></div>
+          <div class="sec-manaviy"><i></i> <%= __('Ma’naviy-ma’rifiy ishlar') %></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <section class="auth-form">
+    <div class="auth-lang"><details class="lang-menu">
+      <summary class="icon-btn lang-btn" title="<%= __('Interfeys tili') %>" aria-label="<%= __('Interfeys tili') %>"><%- h.icon('globe', 17) %><span><%= langs[uiLang].short %></span></summary>
+      <div class="lang-pop" role="menu">
+        <% Object.values(langs).forEach((L) => { %><a role="menuitem" href="/til/<%= L.code %>?next=<%= encodeURIComponent(currentUrl) %>" class="<%= L.code === uiLang ? 'on' : '' %>" lang="<%= L.html %>" hreflang="<%= L.html %>"><b><%= L.short %></b> <%= L.label %><% if (L.code === uiLang) { %> <%- h.icon('check', 14) %><% } %></a><% }) %>
+      </div>
+    </details></div>
+    <div class="auth-card <%= typeof wide !== 'undefined' && wide ? 'wide' : '' %>">

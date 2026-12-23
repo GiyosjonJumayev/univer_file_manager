@@ -1,0 +1,71 @@
+<%- include('../partials/head', { title: meta.label, sectionClass: 'sec-' + section }) %>
+<% const other = teacher && teacher.id !== user.id; const tq = other ? '?teacher=' + teacher.id : ''; %>
+<div class="page-head">
+  <div>
+    <% if (other) { %><div class="crumbs"><a href="/kuzatuv"><%= __('Kuzatuv') %></a> / <a href="/oqituvchilar/<%= teacher.id %>"><%= teacher.short_name %></a></div><% } %>
+    <h1><%= meta.label %></h1>
+    <p class="sub"><%= meta.hint %>.<%= !teacher ? ' Kafedra bo‘yicha barcha o‘qituvchilar.' : other ? ' ' + teacher.full_name + '.' : '' %></p>
+  </div>
+  <div class="actions">
+    <% if (canSeeAll && role.own) { %>
+      <% if (scope === 'all') { %><a class="btn" href="?"><%- h.icon('user', 16) %> <%= __('Faqat mening ishlarim') %></a><% } else { %><a class="btn" href="?scope=all"><%- h.icon('users', 16) %> <%= __('Kafedra bo‘yicha') %></a><% } %>
+    <% } %>
+    <% if (canCreate) { %><a class="btn btn-primary" href="/ishlar/<%= section %>/yangi<%= tq %>"><%- h.icon('plus', 16) %> <%= __('Ish qo‘shish') %></a><% } %>
+  </div>
+</div>
+
+<div class="panel mb">
+  <div class="stats">
+    <div class="stat"><div class="k"><%= __('Rejada') %></div><div class="v"><%= stats.plan %></div></div>
+    <div class="stat"><div class="k"><%= __('Bajarilgan') %></div><div class="v"><%= stats.fact %></div></div>
+    <div class="stat"><div class="k"><%= __('Rejadan tashqari') %></div><div class="v"><%= stats.unplanned %></div></div>
+    <div class="stat"><div class="k"><%= __('Bajarilishi') %></div><div class="v"><span class="pct <%= h.pctTone(stats.pct) %>"><%= h.pctStr(stats.pct) %>%</span></div></div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="filters" style="padding-bottom:0;border:0">
+    <div class="chips">
+      <a class="chip <%= !kind ? 'on' : '' %>" href="<%= h.qs(query, { kind: '' }) %>"><%= __('Barchasi') %></a>
+      <% kinds.forEach(([k, l, n]) => { %><a class="chip <%= kind === k ? 'on' : '' %>" href="<%= h.qs(query, { kind: k }) %>"><%= l %> <span class="n"><%= n %></span></a><% }) %>
+    </div>
+  </div>
+  <form class="filters" method="get">
+    <% if (other) { %><input type="hidden" name="teacher" value="<%= teacher.id %>"><% } %>
+    <% if (scope) { %><input type="hidden" name="scope" value="<%= scope %>"><% } %>
+    <% if (kind) { %><input type="hidden" name="kind" value="<%= kind %>"><% } %>
+    <div class="search"><%- h.icon('search', 16) %><input class="input" type="search" name="q" value="<%= q %>" placeholder="<%= __('Nomi, hammuallif, jurnal yoki o‘qituvchi bo‘yicha qidirish') %>"></div>
+    <select name="status" class="input select" data-autosubmit><option value=""><%= __('Har qanday holat') %></option><% Object.entries(C.WORK_STATUS).forEach(([v, l]) => { %><option value="<%= v %>" <%= status === v ? 'selected' : '' %>><%= l %></option><% }) %></select>
+    <select name="review" class="input select" data-autosubmit><option value=""><%= __('Har qanday tekshiruv') %></option><% Object.entries(C.REVIEW_STATUS).forEach(([v, l]) => { %><option value="<%= v %>" <%= review === v ? 'selected' : '' %>><%= l %></option><% }) %></select>
+    <button class="btn btn-sm" type="submit"><%= __('Qidirish') %></button>
+  </form>
+  <% if (items.length) { %>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th><%= __('Ish') %></th><% if (!teacher) { %><th><%= __('Muallif') %></th><% } %><th><%= __('Muddat (reja / haqiqat)') %></th><th><%= __('Holati') %></th><th><%= __('Fayl') %></th><th></th></tr></thead>
+    <tbody>
+    <% items.forEach((w) => { %>
+    <tr>
+      <td class="title-cell">
+        <span class="tag"><%= w.kind_label %></span><% if (w.is_unplanned) { %> <span class="badge plain info"><%= __('Rejadan tashqari') %></span><% } %>
+        <a class="work-title" style="margin-top:5px" href="/ish/<%= w.id %>"><%= w.title %></a>
+        <div class="work-meta"><%= [w.source || w.place, w.level ? C.LEVELS[w.level].toLowerCase() : '', w.indexing ? C.INDEXING[w.indexing] : ''].filter(Boolean).join(', ') %></div>
+      </td>
+      <% if (!teacher) { %><td><a href="/oqituvchilar/<%= w.teacher_id %>"><%= w.teacher_short %></a></td><% } %>
+      <td class="nowrap small"><%= h.fmtDate(w.plan_deadline) || '—' %><br><span class="muted"><%= h.fmtDate(w.fact_date) || '—' %></span></td>
+      <td><%- include('../partials/work_status', { w }) %></td>
+      <td><% if (w.file_path) { %><a class="file-pill" href="/ish/<%= w.id %>/yuklab-olish" title="<%= w.file_name %>"><span class="ext <%= w.file_ext %>"><%= w.file_ext %></span> <%= h.filesize(w.file_size) %></a><% } else { %><span class="muted small">—</span><% } %></td>
+      <td class="row-actions"><a class="btn btn-xs" href="/ish/<%= w.id %>"><%= __('Ochish') %></a></td>
+    </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <%- include('../partials/pager', { page, pages }) %>
+  <% } else { const filtered = q || status || review || kind; %>
+  <div class="empty"><%- h.icon(meta.icon, 26) %>
+    <h3><%= filtered ? 'Filtr bo‘yicha ish topilmadi' : __('Bu bo‘limda hali ish yo‘q') %></h3>
+    <p><%= filtered ? 'Filtrlarni o‘zgartirib ko‘ring.' : __('Rejadagi ishlarni oldindan kiriting, bajarilgach holatini «Bajarildi» qilib, faylini yuklang.') %></p>
+    <% if (canCreate) { %><a class="btn btn-primary" href="/ishlar/<%= section %>/yangi<%= tq %>"><%- h.icon('plus', 16) %> <%= __('Ish qo‘shish') %></a><% } %>
+  </div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

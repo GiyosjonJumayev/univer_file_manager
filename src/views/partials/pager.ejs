@@ -1,0 +1,7 @@
+<% if (pages > 1) { %>
+<nav class="pager" aria-label="<%= __('Sahifalar') %>">
+  <% if (page > 1) { %><a href="<%= h.qs(query, { page: page - 1 }) %>" aria-label="<%= __('Oldingi') %>"><%- h.icon('arrow-left', 15) %></a><% } %>
+  <span class="cur"><%= page %></span><span class="muted" style="border:0;background:none">/ <%= pages %></span>
+  <% if (page < pages) { %><a href="<%= h.qs(query, { page: page + 1 }) %>" aria-label="<%= __('Keyingi') %>"><%- h.icon('arrow-right', 15) %></a><% } %>
+</nav>
+<% } %>

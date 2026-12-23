@@ -1,0 +1,56 @@
+<%- include('../partials/head', { title: __('Kalendar reja'), sectionClass: 'sec-oquv' }) %>
+<% const tq = teacher && supervisorView ? '?teacher=' + teacher.id : ''; %>
+<div class="page-head">
+  <div>
+    <% if (teacher && supervisorView) { %><div class="crumbs"><a href="/kuzatuv"><%= __('Kuzatuv') %></a> / <a href="/oqituvchilar/<%= teacher.id %>"><%= teacher.short_name %></a></div><% } %>
+    <h1><%= __('Kalendar rejalar') %></h1>
+    <p class="sub"><%= __('Fan dasturining bajarilishi har bir guruh uchun alohida yuritiladi: mavzular, reja bo‘yicha soat, amalda o‘tilgan soat va sana.') %></p>
+  </div>
+  <div class="actions">
+    <% if (teacher && count) { %><a class="btn" href="/oquv/kalendar-zip<%= tq %>"><%- h.icon('archive', 16) %> <%= __('Barcha PDF (ZIP)') %></a><% } %>
+    <% if (canCreate) { %><a class="btn btn-primary" href="/oquv/kalendar/yangi<%= tq %>"><%- h.icon('plus', 16) %> <%= __('Kalendar reja yaratish') %></a><% } %>
+  </div>
+</div>
+<div class="panel">
+  <form class="filterbar" method="get" role="search">
+    <% if (teacher && supervisorView) { %><input type="hidden" name="teacher" value="<%= teacher.id %>"><% } %>
+    <div class="search"><%- h.icon('search', 16) %><input class="input" type="search" name="q" value="<%= q %>" maxlength="100" placeholder="<%= __('Fan yoki guruh nomi') %>" aria-label="<%= __('Qidirish') %>"></div>
+    <label class="fsel fsel-sm"><span><%= __('O‘quv yili') %></span><select class="input select" name="year" data-autosubmit><% years.forEach((y) => { %><option value="<%= y.id %>" <%= activeYear && y.id === activeYear.id ? 'selected' : '' %>><%= y.name %></option><% }) %></select></label>
+    <label class="fsel fsel-sm"><span><%= __('Semestr') %></span><select name="semester" class="input select" data-autosubmit><option value=""><%= __('Hammasi') %></option><% Object.entries(C.SEMESTERS).forEach(([v, l]) => { %><option value="<%= v %>" <%= String(semester) === v ? 'selected' : '' %>><%= l %></option><% }) %></select></label>
+    <label class="fsel fsel-sm"><span><%= __('Mashg‘ulot turi') %></span><select name="type" class="input select" data-autosubmit><option value=""><%= __('Hammasi') %></option><% Object.entries(C.LESSON_TYPES).forEach(([v, l]) => { %><option value="<%= v %>" <%= type === v ? 'selected' : '' %>><%= l %></option><% }) %></select></label>
+    <% if (directions.length) { %><label class="fsel"><span><%= __('Yo‘nalish') %></span><select name="dir" class="input select" data-autosubmit><option value=""><%= __('Barcha yo‘nalishlar') %></option><% directions.forEach((d) => { %><option value="<%= d %>" <%= dir === d ? 'selected' : '' %>><%= d %></option><% }) %></select></label><% } %>
+    <span class="muted small fclear" style="display:flex;align-items:center"><%= __('{n} ta kalendar reja', { n: count }) %></span>
+  </form>
+  <% blocks.forEach((b) => { %>
+  <div style="border-bottom:1px solid var(--line-2)">
+    <div class="panel-head" style="border:0;padding-bottom:6px"><div>
+      <h3><%= b.head.subject_name %></h3>
+      <span class="hint"><%= C.LESSON_TYPES[b.head.lesson_type] %>, <%= C.SEMESTERS[b.head.semester].toLowerCase() %><%= !teacher ? ', ' + h.shortName(b.head.teacher_name) : '' %></span>
+    </div></div>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th><%= __('Guruh') %></th><th><%= __('Semestr') %></th><th class="num"><%= __('Ajratilgan') %></th><th class="num"><%= __('Reja') %></th><th class="num"><%= __('Amalda') %></th><th style="width:200px"><%= __('Bajarilishi') %></th><th></th></tr></thead>
+      <tbody>
+      <% b.plans.forEach((p) => { %>
+      <tr>
+        <td><a href="/oquv/kalendar/<%= p.id %>"><b><%= p.group_name %></b></a></td>
+        <td><%= p.sem_label %></td>
+        <td class="num"><%= p.allocated_hours %></td><td class="num"><%= p.plan_total %></td><td class="num"><%= p.fact_total %></td>
+        <td><div style="display:flex;gap:8px;align-items:center"><div class="bar <%= h.pctTone(p.progress) %>" style="flex:1"><i style="width:<%= p.progress %>%"></i></div><span class="pct small"><%= p.progress %>%</span></div></td>
+        <td class="row-actions">
+          <a class="btn btn-xs" href="/oquv/kalendar/<%= p.id %>"><%- h.icon('eye', 14) %> <%= __('Ochish') %></a>
+          <a class="btn btn-xs btn-soft" href="/oquv/kalendar/<%= p.id %>/pdf"><%- h.icon('download', 14) %> <%= __('PDF') %></a>
+        </td>
+      </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+  </div>
+  <% }) %>
+  <% if (!blocks.length) { %>
+  <div class="empty"><%- h.icon('calendar', 26) %><h3><%= __('Kalendar rejalar topilmadi') %></h3>
+    <p><%= __('Bitta kalendar reja yaratib, uni bir nechta guruhga birdaniga qo‘llash mumkin — har bir guruh uchun alohida PDF hosil bo‘ladi.') %></p>
+    <% if (canCreate) { %><a class="btn btn-primary" href="/oquv/kalendar/yangi<%= tq %>"><%- h.icon('plus', 16) %> <%= __('Kalendar reja yaratish') %></a><% } %>
+  </div>
+  <% } %>
+</div>
+<%- include('../partials/foot') %>

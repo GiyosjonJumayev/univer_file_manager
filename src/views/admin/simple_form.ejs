@@ -1,0 +1,23 @@
+<%- include('../partials/head', { title: __(title) }) %>
+<div class="page-head"><div>
+  <h1><%= __(title) %></h1>
+  <% if (subtitle) { %><p class="sub"><%= __(subtitle) %></p><% } %>
+</div></div>
+<form method="post" class="panel" style="max-width:860px" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <% if (typeof next !== 'undefined' && next) { %><input type="hidden" name="next" value="<%= next %>"><% } %>
+  <div class="panel-body">
+    <% if (errors._) { %><div class="nonfield"><%= __(errors._) %></div><% } %>
+    <div class="form-grid">
+      <% fields.forEach((fl) => { %>
+        <%- include('../partials/field', { f: { ...fl, value: values[fl.name], error: errors[fl.name], span: fl.span || fl.type === 'textarea' } }) %>
+      <% }) %>
+    </div>
+    <% if (typeof datalists !== 'undefined') { Object.entries(datalists).forEach(([id, items]) => { %><datalist id="<%= id %>"><% items.forEach((x) => { %><option value="<%= x %>"><% }) %></datalist><% }) } %>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit"><%= __('Saqlash') %></button>
+    <% if (typeof back !== 'undefined' && back) { %><a class="btn btn-ghost" href="<%= back %>"><%= __('Bekor qilish') %></a><% } %>
+  </div>
+</form>
+<%- include('../partials/foot') %>

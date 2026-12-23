@@ -1,0 +1,7 @@
+<%- include('../partials/head', { title: __('Bosh sahifa') }) %>
+<div class="panel"><div class="empty"><%- h.icon('calendar', 28) %>
+  <h3><%= __('O‘quv yili hali yaratilmagan') %></h3>
+  <p><%= __('Ishlarni kiritishni boshlash uchun administrator joriy o‘quv yilini yaratishi kerak.') %></p>
+  <% if (role.admin) { %><a class="btn btn-primary" href="/boshqaruv/oquv-yillari/yangi"><%- h.icon('plus', 16) %> <%= __('O‘quv yilini yaratish') %></a><% } %>
+</div></div>
+<%- include('../partials/foot') %>

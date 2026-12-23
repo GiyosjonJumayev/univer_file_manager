@@ -1,0 +1,45 @@
+<%- include('../partials/head', { title: doc ? __('Hujjatni tahrirlash') : __('Yangi kafedra hujjati') }) %>
+<div class="page-head"><div>
+  <div class="crumbs"><a href="/kafedra-hujjatlari"><%= __('Kafedra hujjatlari') %></a><% if (doc) { %> / <a href="/kafedra-hujjatlari/<%= doc.id %>"><%= doc.title %></a><% } %></div>
+  <h1><%= doc ? __('Hujjatni tahrirlash') : __('Yangi kafedra hujjati') %></h1>
+  <p class="sub"><%= __('Hujjat ma’lumotlarini kiriting va mavjud til variantlarini yuklang. Qolgan tillarni keyinroq hujjat sahifasida qo‘shish mumkin.') %></p>
+</div></div>
+<form method="post" class="panel" style="max-width:920px" <%- doc ? '' : 'enctype="multipart/form-data"' %> novalidate data-guard>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="panel-body">
+    <% if (errors._) { %><div class="nonfield"><%= __(errors._) %></div><% } %>
+    <div class="form-grid">
+      <% if (!doc) { %><%- include('../partials/field', { f: { name: 'department_id', label: __('Kafedra'), type: 'select', required: true, empty: false, value: values.department_id, error: errors.department_id, options: departments.map((d) => [d.id, d.name]) } }) %><% } %>
+      <%- include('../partials/field', { f: { name: 'category', label: __('Turkum'), type: 'select', required: true, empty: false, value: values.category, error: errors.category, options: Object.entries(C.DEPT_DOC_CATEGORIES) } }) %>
+      <%- include('../partials/field', { f: { name: 'title', label: __('Hujjat nomi'), required: true, value: values.title, error: errors.title, span: true, placeholder: __('Masalan: Kafedra majlisi bayonnomasi №3') } }) %>
+      <%- include('../partials/field', { f: { name: 'number', label: __('Raqami'), value: values.number, error: errors.number, placeholder: __('Masalan: 3') } }) %>
+      <%- include('../partials/field', { f: { name: 'doc_date', label: __('Sanasi'), type: 'date', value: values.doc_date, error: errors.doc_date } }) %>
+      <%- include('../partials/field', { f: { name: 'year_id', label: __('O‘quv yili'), type: 'select', value: values.year_id, error: errors.year_id, empty: __('Yilga bog‘lanmagan (masalan, nizom)'), options: years.map((y) => [y.id, y.name]) } }) %>
+      <%- include('../partials/field', { f: { name: 'semester', label: __('Semestr'), type: 'select', value: values.semester, error: errors.semester, empty: '—', options: Object.entries(C.SEMESTERS) } }) %>
+      <%- include('../partials/field', { f: { name: 'direction', label: __('Ta’lim yo‘nalishi'), value: values.direction, error: errors.direction, list: 'directions', span: true, help: __('Ixtiyoriy: hujjat ma’lum yo‘nalishga tegishli bo‘lsa') } }) %>
+      <%- include('../partials/field', { f: { name: 'note', label: __('Izoh'), type: 'textarea', rows: 3, value: values.note, error: errors.note } }) %>
+    </div>
+    <datalist id="directions"><% directions.forEach((x) => { %><option value="<%= x %>"><% }) %></datalist>
+    <% if (!doc) { %>
+    <h3 class="form-sub"><%- h.icon('globe', 16) %> <%= __('Til variantlari') %></h3>
+    <p class="help" style="margin-top:-4px"><%= __('Har bir tildagi variant bir marta yuklanadi va keyin almashtirib bo‘lmaydi. Formatlar: {ext}, {mb} MB gacha.', { ext: allowed.join(', ').toUpperCase(), mb: maxMb }) %></p>
+    <div class="lang-upload-grid">
+      <% Object.entries(C.DOC_LANGS).forEach(([lg, ln]) => { %>
+      <div class="drop drop-sm <%= errors['file_' + lg] ? 'has-error' : '' %>" data-max-mb="<%= maxMb %>">
+        <span class="lang-tag on"><%= C.DOC_LANG_SHORT[lg] %></span>
+        <div><b><%= ln %></b></div>
+        <div class="small muted"><%= __('Faylni tanlang yoki shu yerga tashlang') %></div>
+        <input type="file" name="file_<%= lg %>" accept="<%= allowed.map((e) => '.' + e).join(',') %>" aria-label="<%= ln %>">
+        <div class="chosen"></div>
+        <% if (errors['file_' + lg]) { %><div class="errorlist small"><%= __(errors['file_' + lg]) %></div><% } %>
+      </div>
+      <% }) %>
+    </div>
+    <% } %>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit"><%- h.icon('check', 16) %> <%= __('Saqlash') %></button>
+    <a class="btn btn-ghost" href="<%= doc ? '/kafedra-hujjatlari/' + doc.id : '/kafedra-hujjatlari' %>"><%= __('Bekor qilish') %></a>
+  </div>
+</form>
+<%- include('../partials/foot') %>

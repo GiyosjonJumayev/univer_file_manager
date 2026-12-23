@@ -1,0 +1,45 @@
+<%- include('../partials/head', { title: __('Profil') }) %>
+<div class="page-head">
+  <div><h1><%= __('Mening profilim') %></h1><p class="sub"><%= __('Bu ma’lumotlar shaxsiy ish reja va kalendar reja hujjatlarida chiqadi.') %></p></div>
+  <div class="actions"><a class="btn" href="/parol"><%- h.icon('lock', 16) %> <%= __('Parolni almashtirish') %></a></div>
+</div>
+<div class="grid grid-main">
+  <div>
+    <div class="panel">
+      <div class="panel-head"><h2><%= __('Asosiy ma’lumotlar') %></h2><span class="hint"><%= __('O‘zgartirish uchun kafedra mudiri yoki administratorga murojaat qiling') %></span></div>
+      <div class="panel-body">
+        <dl class="kv">
+          <dt><%= __('F.I.Sh.') %></dt><dd><%= user.full_name %></dd>
+          <dt><%= __('Lavozimi') %></dt><dd><%= user.position || '—' %></dd>
+          <dt><%= __('Ilmiy darajasi va unvoni') %></dt><dd><%= user.degree || '—' %></dd>
+          <dt><%= __('Kafedra') %></dt><dd><%= user.department_name || '—' %></dd>
+          <dt><%= __('Stavka') %></dt><dd><%= h.num(user.rate) %></dd>
+          <dt><%= __('Rol') %></dt><dd><%= C.ROLES[user.role] %></dd>
+        </dl>
+      </div>
+    </div>
+    <form method="post" action="/profil" class="panel" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="panel-head"><h2><%= __('Aloqa ma’lumotlari') %></h2></div>
+      <div class="panel-body"><div class="form-grid">
+        <%- include('../partials/field', { f: { name: 'phone', label: __('Telefon'), value: values.phone, error: errors.phone, placeholder: '+998 90 123 45 67' } }) %>
+        <%- include('../partials/field', { f: { name: 'email', label: 'E-pochta', type: 'email', value: values.email, error: errors.email } }) %>
+      </div></div>
+      <div class="form-actions"><button class="btn btn-primary" type="submit"><%= __('Saqlash') %></button></div>
+    </form>
+  </div>
+  <div class="panel">
+    <div class="profile-head">
+      <span class="avatar lg"><%= h.initials(user.full_name) %></span>
+      <div><h2><%= user.short_name %></h2><div class="meta"><%= C.ROLES[user.role] %></div></div>
+    </div>
+    <div class="panel-body" style="padding-top:0">
+      <dl class="kv" style="grid-template-columns:1fr auto">
+        <dt><%= __('Login') %></dt><dd><%= user.username %></dd>
+        <dt><%= __('Oxirgi kirish') %></dt><dd><%= h.fmtDateTime(user.last_login) %></dd>
+      </dl>
+      <% if (role.own) { %><a class="btn btn-soft mt" href="/mening-ishlarim"><%- h.icon('archive', 16) %> <%= __('Mening ishlarim') %></a><% } %>
+    </div>
+  </div>
+</div>
+<%- include('../partials/foot') %>

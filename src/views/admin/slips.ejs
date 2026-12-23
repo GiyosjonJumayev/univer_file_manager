@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="uz" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title><%= __('Kirish varaqalari — {0}', { 0: settings.institute_short }) %></title>
+  <link rel="stylesheet" href="/static/css/app.css?v=8">
+</head>
+<body class="slips-page">
+  <div class="slips-bar">
+    <div><b><%= (onlyImport ? __('Kirish varaqalari (oxirgi import)') : __('Kirish varaqalari')) %></b> <%= __('— {0} ta. Chop eting, chiziq bo‘yicha kesib, har bir xodimga shaxsan bering.', { 0: slips.length }) %></div>
+    <div class="btn-row"><button type="button" class="btn btn-primary" data-print><%- h.icon('download', 16) %> <%= __('Chop etish') %></button><% if (onlyImport) { %><a class="btn" href="/boshqaruv/kirish-varaqalari"><%= __('Barcha varaqalar') %></a><% } %><a class="btn" href="/boshqaruv/foydalanuvchilar"><%= __('Orqaga') %></a></div>
+  </div>
+  <% if (!slips.length) { %><p class="slips-empty"><%= __('Vaqtinchalik paroli bor foydalanuvchi yo‘q — barcha foydalanuvchilar parolni o‘zi o‘rnatgan.') %></p><% } %>
+  <div class="slips">
+    <% slips.forEach(({ u, password }) => { %>
+    <div class="slip">
+      <div class="slip-head"><%= __('{0} · Kafedra elektron kutubxonasi', { 0: settings.institute_short }) %></div>
+      <div class="slip-name"><%= u.full_name %></div>
+      <div class="slip-sub"><%= C.ROLES[u.role] %><%= u.department_name ? ' · ' + u.department_name : '' %></div>
+      <table>
+        <tr><td><%= __('Manzil') %></td><td><b><%= siteUrl %></b></td></tr>
+        <tr><td><%= __('Login') %></td><td><b class="mono"><%= u.username %></b></td></tr>
+        <tr><td><%= __('Parol') %></td><td><b class="mono"><%= password %></b></td></tr>
+      </table>
+      <div class="slip-note"><%= __('Birinchi kirishda tizim parolni almashtirishni so‘raydi. Parolni hech kimga bermang.') %></div>
+    </div>
+    <% }) %>
+  </div>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

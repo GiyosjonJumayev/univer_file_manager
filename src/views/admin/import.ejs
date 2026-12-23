@@ -1,0 +1,88 @@
+<%- include('../partials/head', { title: __('Ommaviy qo‘shish') }) %>
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="/boshqaruv/foydalanuvchilar"><%= __('Foydalanuvchilar') %></a> <%= __('/ Ommaviy qo‘shish') %></div>
+    <h1><%= __('Foydalanuvchilarni Excel’dan qo‘shish') %></h1>
+    <p class="sub"><%= __('Butun kafedra xodimlarini bir martada qo‘shing: har biriga login va kuchli vaqtinchalik parol avtomatik beriladi, so‘ng kirish varaqalarini chop etib tarqatasiz.') %></p>
+  </div>
+  <div class="actions"><a class="btn" href="/boshqaruv/foydalanuvchilar/import/shablon.xlsx"><%- h.icon('excel', 16) %> <%= __('Shablonni yuklab olish') %></a></div>
+</div>
+
+<ol class="import-steps">
+  <li class="<%= preview ? 'done' : 'on' %>"><span>1</span> <%= __('Faylni yuklash') %></li>
+  <li class="<%= preview ? 'on' : '' %>"><span>2</span> <%= __('Tekshirish') %></li>
+  <li><span>3</span> <%= __('Kirish varaqalari') %></li>
+</ol>
+
+<% if (!preview) { %>
+<div class="grid grid-main">
+  <form method="post" action="/boshqaruv/foydalanuvchilar/import" enctype="multipart/form-data" class="panel" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="panel-body">
+      <% if (error) { %><div class="callout bad mb"><%- h.icon('x', 18) %><div><%= __(error) %></div></div><% } %>
+      <div class="drop" data-max-mb="<%= maxMb %>">
+        <div class="drop-ic"><%- h.icon('upload', 26) %></div>
+        <div><b><%= __('Excel (.xlsx) yoki CSV faylni tanlang') %></b></div>
+        <div class="small muted"><%= __('Ko‘pi bilan {0} ta xodim · {1} MB gacha', { 0: maxRows, 1: maxMb }) %></div>
+        <input type="file" name="file" required accept=".xlsx,.csv" aria-label="<%= __('Xodimlar ro‘yxati fayli') %>">
+        <div class="chosen"></div>
+      </div>
+      <div class="form-grid mt">
+        <%- include('../partials/field', { f: { name: 'role', label: __('Rol'), type: 'select', empty: false, value: values.role, options: Object.entries(roles) } }) %>
+        <%- include('../partials/field', { f: { name: 'department_id', label: __('Kafedra'), type: 'select', value: values.department_id, options: departments.map((d) => [d.id, d.name]), empty: departments.length > 1 ? '— tanlang —' : false, help: __('Fayldagi barcha xodimlar shu kafedraga biriktiriladi.') } }) %>
+      </div>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit"><%- h.icon('check', 16) %> <%= __('Tekshirish') %></button><a class="btn btn-ghost" href="/boshqaruv/foydalanuvchilar"><%= __('Bekor qilish') %></a></div>
+  </form>
+  <div class="panel">
+    <div class="panel-head"><h3><%= __('Qanday tayyorlanadi?') %></h3></div>
+    <div class="panel-body small">
+      <ol class="howto">
+        <li><b><%= __('Shablonni yuklab oling') %></b> <%= __('va har bir qatorga bitta xodimni yozing.') %></li>
+        <li><%= __('Faqat') %> <b><%= __('F.I.Sh.') %></b> <%= __('majburiy. Login bo‘sh qolsa, avtomatik yaratiladi:') %> <code><%= __('rahimov.s') %></code>.</li>
+        <li><%= __('Lavozim, ilmiy daraja, stavka, telefon va e-pochta — ixtiyoriy.') %></li>
+        <li><%= __('Keyingi bosqichda har bir qator tekshiriladi — xatoli qatorlar qo‘shilmaydi.') %></li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<% } else { const ok = preview.rows.filter((r) => !r.errors.length); const bad = preview.rows.length - ok.length; %>
+<div class="panel mb">
+  <div class="stats">
+    <div class="stat"><div class="k"><%= __('Fayl') %></div><div class="v small-v"><%= preview.file %></div></div>
+    <div class="stat"><div class="k"><%= __('Qo‘shiladi') %></div><div class="v" style="color:var(--good)"><%= ok.length %></div></div>
+    <div class="stat"><div class="k"><%= __('Xatoli qatorlar') %></div><div class="v" style="color:<%= bad ? 'var(--anor)' : 'inherit' %>"><%= bad %></div></div>
+    <div class="stat"><div class="k"><%= __('Rol / kafedra') %></div><div class="v small-v"><%= C.ROLES[preview.role] %><%= deptName ? ' · ' + deptName : '' %></div></div>
+  </div>
+</div>
+<% if (bad) { %><div class="callout warn mb"><%- h.icon('clock', 18) %><div><b><%= __('{0} ta qatorda xato bor', { 0: bad }) %></b> <%= __('— ular qo‘shilmaydi. Xohlasangiz, faylni tuzatib qayta yuklang yoki faqat to‘g‘ri qatorlarni qo‘shing.') %></div></div><% } %>
+<div class="panel">
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th class="num"><%= __('Qator') %></th><th><%= __('F.I.Sh.') %></th><th><%= __('Login') %></th><th><%= __('Lavozimi') %></th><th class="num"><%= __('Stavka') %></th><th><%= __('Aloqa') %></th><th><%= __('Holat') %></th></tr></thead>
+    <tbody>
+    <% preview.rows.forEach((r) => { %>
+    <tr class="<%= r.errors.length ? 'row-alert' : '' %>">
+      <td class="num muted"><%= r.n %></td>
+      <td><b><%= r.data.full_name || '—' %></b><% if (r.data.degree) { %><div class="small muted"><%= r.data.degree %></div><% } %></td>
+      <td><code class="login-code"><%= r.data.username || '—' %></code><% if (r.autoLogin) { %> <span class="badge plain info" title="<%= __('Avtomatik yaratildi') %>"><%= __('avto') %></span><% } %></td>
+      <td class="small"><%= r.data.position || '—' %></td>
+      <td class="num"><%= h.num(r.data.rate) %></td>
+      <td class="small"><%= r.data.phone %><%= r.data.phone && r.data.email ? ', ' : '' %><%= r.data.email %></td>
+      <td><% if (r.errors.length) { %><span class="badge bad"><%= r.errors.join('; ') %></span><% } else { %><span class="badge good"><%= __('Tayyor') %></span><% } %></td>
+    </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <div class="form-actions">
+    <% if (ok.length) { %>
+    <form method="post" action="/boshqaruv/foydalanuvchilar/import/tasdiqlash" class="inline" data-confirm="<%= __('{0} ta foydalanuvchi qo‘shilsinmi? Har biriga vaqtinchalik parol beriladi.', { 0: ok.length }) %>" data-confirm-ok="<%= __('Ha, qo‘shish') %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-primary" type="submit"><%- h.icon('userplus', 16) %> <%= __('{0} ta foydalanuvchini qo‘shish', { 0: ok.length }) %></button>
+    </form>
+    <% } %>
+    <a class="btn" href="/boshqaruv/foydalanuvchilar/import"><%- h.icon('upload', 16) %> <%= __('Boshqa fayl yuklash') %></a>
+  </div>
+</div>
+<% } %>
+<%- include('../partials/foot') %>

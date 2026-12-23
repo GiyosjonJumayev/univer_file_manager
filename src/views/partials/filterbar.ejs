@@ -1,0 +1,62 @@
+<%
+/*
+ * Umumiy filtr paneli. fb = { action, f, scope, directions, show: { year, dept, dir, course, semester, lang, langLabel },
+ *   sorts: [[qiymat, nom]], hidden: { nom: qiymat }, placeholder, extra: html (qo'shimcha select'lar) }
+ */
+const sh = fb.show || {};
+const ff = fb.f || {};
+%>
+<form class="filterbar" method="get" action="<%= fb.action %>" role="search">
+  <% Object.entries(fb.hidden || {}).forEach(([k, v]) => { if (v) { %><input type="hidden" name="<%= k %>" value="<%= v %>"><% } }) %>
+  <div class="search"><%- h.icon('search', 16) %><input class="input" type="search" name="q" value="<%= ff.q || '' %>" placeholder="<%= __(fb.placeholder || __('Qidirish…')) %>" maxlength="100" aria-label="<%= __('Qidirish') %>"></div>
+  <% if (sh.year && years.length) { %>
+  <label class="fsel"><span><%= __('O‘quv yili') %></span>
+    <select class="input select" name="year" data-autosubmit>
+      <% years.forEach((y) => { %><option value="<%= y.id %>" <%= activeYear && y.id === activeYear.id ? 'selected' : '' %>><%= y.name %></option><% }) %>
+    </select></label>
+  <% } %>
+  <% if (sh.dept && fb.scope && fb.scope.many) { %>
+  <label class="fsel"><span><%= __('Kafedra') %></span>
+    <select class="input select" name="dept" data-autosubmit>
+      <option value=""><%= __('Barcha kafedralar') %></option>
+      <% fb.scope.departments.forEach((d) => { %><option value="<%= d.id %>" <%= ff.dept === d.id ? 'selected' : '' %>><%= d.short_name || d.name %></option><% }) %>
+    </select></label>
+  <% } %>
+  <% if (sh.dir && fb.directions && fb.directions.length) { %>
+  <label class="fsel"><span><%= __('Yo‘nalish') %></span>
+    <select class="input select" name="dir" data-autosubmit>
+      <option value=""><%= __('Barcha yo‘nalishlar') %></option>
+      <% fb.directions.forEach((d) => { %><option value="<%= d %>" <%= ff.direction === d ? 'selected' : '' %>><%= d %></option><% }) %>
+    </select></label>
+  <% } %>
+  <% if (sh.course) { %>
+  <label class="fsel fsel-sm"><span><%= __('Kurs') %></span>
+    <select class="input select" name="course" data-autosubmit>
+      <option value=""><%= __('Hammasi') %></option>
+      <% [1, 2, 3, 4, 5, 6].forEach((n) => { %><option value="<%= n %>" <%= ff.course === n ? 'selected' : '' %>><%= __('{n}-kurs', { n }) %></option><% }) %>
+    </select></label>
+  <% } %>
+  <% if (sh.semester) { %>
+  <label class="fsel fsel-sm"><span><%= __('Semestr') %></span>
+    <select class="input select" name="semester" data-autosubmit>
+      <option value=""><%= __('Hammasi') %></option>
+      <% Object.entries(C.SEMESTERS).forEach(([k, v]) => { %><option value="<%= k %>" <%= String(ff.semester) === k ? 'selected' : '' %>><%= v %></option><% }) %>
+    </select></label>
+  <% } %>
+  <% if (sh.lang) { %>
+  <label class="fsel fsel-sm"><span><%= __(sh.langLabel || __('Til')) %></span>
+    <select class="input select" name="lang" data-autosubmit>
+      <option value=""><%= __('Hammasi') %></option>
+      <% Object.entries(C.DOC_LANGS).forEach(([k, v]) => { %><option value="<%= k %>" <%= ff.lang === k ? 'selected' : '' %>><%= v %></option><% }) %>
+    </select></label>
+  <% } %>
+  <%- fb.extra || '' %>
+  <% if (fb.sorts && fb.sorts.length) { %>
+  <label class="fsel"><span><%= __('Saralash') %></span>
+    <select class="input select" name="sort" data-autosubmit>
+      <% fb.sorts.forEach(([v, l]) => { %><option value="<%= v %>" <%= ff.sort === v ? 'selected' : '' %>><%= __(l) %></option><% }) %>
+    </select></label>
+  <% } %>
+  <noscript><button class="btn btn-sm" type="submit"><%= __('Qo‘llash') %></button></noscript>
+  <% if (fb.active) { %><a class="btn btn-sm btn-ghost fclear" href="<%= fb.action %><%= fb.hidden && fb.hidden.v ? '?v=' + fb.hidden.v : '' %>"><%- h.icon('x', 14) %> <%= __('Tozalash') %> (<%= fb.active %>)</a><% } %>
+</form>

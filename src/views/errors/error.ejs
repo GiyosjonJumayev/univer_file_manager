@@ -1,0 +1,9 @@
+<% const T = typeof __ === 'function' ? __ : (x) => x; %><!doctype html>
+<html lang="<%= typeof uiLang !== 'undefined' ? uiLang : 'uz' %>" data-theme="<%= typeof theme !== 'undefined' ? theme : 'auto' %>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= T(title) %></title><link rel="stylesheet" href="/static/css/app.css?v=8"></head>
+<body><div class="error-page"><div>
+  <div class="code"><%= code %></div>
+  <h1><%= T(title) %></h1>
+  <p class="muted"><%= T(text) %></p>
+  <p><a class="btn btn-primary" href="/"><%= T('Bosh sahifaga qaytish') %></a></p>
+</div></div></body></html>

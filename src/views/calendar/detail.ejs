@@ -1,0 +1,68 @@
+<%- include('../partials/head', { title: plan.subject_name + ' — ' + plan.group_name, sectionClass: 'sec-oquv' }) %>
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="/oquv/kalendar<%= plan.teacher_id !== user.id ? '?teacher=' + plan.teacher_id : '' %>"><%= __('Kalendar rejalar') %></a> / <%= plan.teacher.short_name %></div>
+    <h1><%= plan.subject_name %></h1>
+    <p class="sub"><%= __('Guruh') %> <b><%= plan.group_name %></b><%= __(', {0}, {1}, {2} o‘quv yili', { 0: C.LESSON_TYPES[plan.lesson_type].toLowerCase(), 1: plan.sem_label || C.SEMESTERS[plan.semester], 2: plan.year.name }) %></p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/oquv/kalendar/<%= plan.id %>/pdf?view=1" target="_blank" rel="noopener"><%- h.icon('eye', 16) %> <%= __('Ko‘rish') %></a>
+    <a class="btn btn-primary" href="/oquv/kalendar/<%= plan.id %>/pdf"><%- h.icon('download', 16) %> <%= __('PDF yuklab olish') %></a>
+  </div>
+</div>
+<div class="grid grid-main">
+  <div class="panel">
+    <div class="panel-head">
+      <div><h2><%= __('Mavzular') %></h2><span class="hint"><%= __('Mavzu o‘tilganda «O‘tildi» tugmasini bosing — amaldagi soat va sana kalendar rejaga yoziladi.') %></span></div>
+      <% if (canEdit) { %><a class="btn btn-sm" href="/oquv/kalendar/<%= plan.id %>/tahrir"><%- h.icon('edit', 15) %> <%= __('Tahrirlash') %></a><% } %>
+    </div>
+    <ol class="topics">
+      <% topics.forEach((t) => { const done = t.fact_hours != null && t.fact_date; %>
+      <li class="topic <%= done ? 'done' : '' %>" id="t<%= t.id %>">
+        <span class="topic-no"><%= t.ord %></span>
+        <div><div class="topic-title"><%= t.title %></div><% if (t.content) { %><div class="topic-text"><%= t.content %></div><% } %></div>
+        <div class="topic-side">
+          <span class="muted"><%= __('Reja:') %> <b><%= t.plan_hours %></b> <%= __('soat') %></span>
+          <% if (done) { %>
+            <span class="badge good"><%= __('{0} soat, {1}', { 0: t.fact_hours, 1: h.fmtDate(t.fact_date) }) %></span>
+            <% if (canEdit) { %><form method="post" action="/oquv/kalendar/mavzu/<%= t.id %>/bajarildi"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="undo" value="1"><button class="btn btn-xs btn-ghost" type="submit"><%= __('Bekor qilish') %></button></form><% } %>
+          <% } else if (canEdit) { %>
+            <form method="post" action="/oquv/kalendar/mavzu/<%= t.id %>/bajarildi"><input type="hidden" name="_csrf" value="<%= csrf %>">
+              <input type="number" name="hours" class="input num" value="<%= t.plan_hours %>" min="0" max="20" style="width:56px" aria-label="<%= __('Amalda soat') %>">
+              <input type="date" name="date" class="input" value="<%= today %>" aria-label="<%= __('O‘tilgan sana') %>">
+              <button class="btn btn-xs btn-good" type="submit"><%- h.icon('check', 14) %> <%= __('O‘tildi') %></button>
+            </form>
+          <% } else { %><span class="badge"><%= __('O‘tilmagan') %></span><% } %>
+        </div>
+      </li>
+      <% }) %>
+      <% if (!topics.length) { %><li class="empty"><p><%= __('Mavzular kiritilmagan.') %></p><% if (canEdit) { %><a class="btn btn-primary" href="/oquv/kalendar/<%= plan.id %>/tahrir"><%= __('Mavzular qo‘shish') %></a><% } %></li><% } %>
+    </ol>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="panel-body center"><div class="ring-wrap lg"><%- h.ring(plan.progress, 120, 11) %><b><%= plan.progress %>%</b></div></div>
+      <div class="stats" style="border-top:1px solid var(--line-2)">
+        <div class="stat"><div class="k"><%= __('Ajratilgan') %></div><div class="v"><%= plan.allocated_hours %></div></div>
+        <div class="stat"><div class="k"><%= __('Reja') %></div><div class="v"><%= plan.plan_total %></div></div>
+        <div class="stat"><div class="k"><%= __('Amalda') %></div><div class="v"><%= plan.fact_total %></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3><%= __('Shu fan bo‘yicha boshqa guruhlar') %></h3></div>
+      <ul class="list">
+        <% siblings.forEach((s) => { %><li><div class="grow"><a class="t" href="/oquv/kalendar/<%= s.id %>"><%= s.group_name %></a><span class="s"><%= __('{0}/{1} soat', { 0: s.fact_total, 1: s.plan_total }) %></span></div><a class="btn btn-xs btn-soft" href="/oquv/kalendar/<%= s.id %>/pdf"><%= __('PDF') %></a></li><% }) %>
+        <% if (!siblings.length) { %><li class="small muted"><%= __('Boshqa guruh uchun kalendar reja yo‘q.') %></li><% } %>
+      </ul>
+      <% if (canEdit) { %><div class="panel-body" style="padding-top:0"><a class="btn btn-sm" href="/oquv/kalendar/<%= plan.id %>/nusxa"><%- h.icon('copy', 15) %> <%= __('Boshqa guruhlarga nusxa olish') %></a></div><% } %>
+    </div>
+    <% if (plan.head_conclusion) { %><div class="panel"><div class="panel-body"><span class="label"><%= __('Kafedra mudiri xulosasi') %></span><%= plan.head_conclusion %></div></div><% } %>
+    <% if (canEdit) { %>
+    <form method="post" action="/oquv/kalendar/<%= plan.id %>/ochirish" class="mt" data-confirm="<%= __('Bu kalendar rejani barcha mavzulari bilan o‘chirasizmi? Amalni ortga qaytarib bo‘lmaydi.') %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-sm btn-danger" type="submit"><%- h.icon('trash', 15) %> <%= __('Kalendar rejani o‘chirish') %></button>
+    </form>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/foot') %>

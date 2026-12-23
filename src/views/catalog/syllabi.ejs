@@ -1,0 +1,89 @@
+<%- include('../partials/head', { title: __('Sillabus va fan dasturlari') }) %>
+<%
+  const pct = stats.total ? Math.round(stats.complete * 100 / stats.total) : 0;
+  const qsFor = (v) => '/oquv/sillabuslar' + h.qs({ v, q: f.q, dir: f.direction, course: f.course || '', semester: f.semester || '', lang: f.lang, dept: f.dept || '', sort: f.sort });
+  const tab = (v, label) => `<a href="${qsFor(v)}" class="${view === v ? 'on' : ''}">${label} <span class="n">${counts[v]}</span></a>`;
+%>
+<div class="page-head">
+  <div>
+    <h1><%= __('Sillabus va fan dasturlari') %></h1>
+    <p class="sub"><%= __('Har bir fan uchun har o‘quv yilida sillabus va fan dasturi o‘zbek, rus va ingliz tilida yuklanadi. Har bir til varianti bir marta yuklanadi va kafedra uchun yagona nusxa bo‘ladi.') %></p>
+  </div>
+  <% if (role.manager) { %><div class="actions"><a class="btn" href="/katalog/fanlar/yangi?next=/oquv/sillabuslar"><%- h.icon('plus', 16) %> <%= __('Fan qo‘shish') %></a></div><% } %>
+</div>
+
+<% if (!year) { %>
+<div class="callout warn mb"><%- h.icon('calendar', 18) %><div><%= __('O‘quv yili tanlanmagan. Administrator o‘quv yilini qo‘shishi kerak.') %></div></div>
+<% } %>
+
+<div class="syl-hero panel mb">
+  <div class="ring-wrap lg"><%- h.ring(pct, 96, 9) %><b><%= pct %>%</b></div>
+  <div class="syl-hero-text">
+    <h2><%= view === 'mening' ? __('Mening fanlarim') : __('Kafedra fanlari') %> · <%= year ? year.name : '' %>: <%= __('{done} / {total} fanning hujjatlari to‘liq', { done: stats.complete, total: stats.total }) %></h2>
+    <div class="syl-bars">
+      <div><span><%= C.SUBJECT_DOCS.sillabus %></span><div class="mini-bar good"><span style="width:<%= stats.total ? Math.round(stats.sillabus * 100 / stats.total) : 0 %>%"></span></div><b><%= stats.sillabus %>/<%= stats.total %></b></div>
+      <div><span><%= C.SUBJECT_DOCS.fan_dasturi %></span><div class="mini-bar good"><span style="width:<%= stats.total ? Math.round(stats.fan_dasturi * 100 / stats.total) : 0 %>%"></span></div><b><%= stats.fan_dasturi %>/<%= stats.total %></b></div>
+    </div>
+    <div class="lang-progress">
+      <% Object.entries(C.DOC_LANGS).forEach(([lg, ln]) => { %><span title="<%= __('Ikkala hujjati {lang} yuklangan fanlar', { lang: ln.toLowerCase() }) %>"><span class="lang-tag <%= stats.langs[lg] === stats.total && stats.total ? 'on' : '' %>"><%= C.DOC_LANG_SHORT[lg] %></span> <%= stats.langs[lg] %>/<%= stats.total %></span><% }) %>
+    </div>
+  </div>
+</div>
+
+<nav class="tabs">
+  <% if (own) { %><%- tab('mening', __('Mening fanlarim')) %><% } %>
+  <%- tab('barcha', __('Barcha fanlar')) %>
+  <%- tab('yetishmaydi', __('Hujjati yetishmaydi')) %>
+</nav>
+
+<div class="panel">
+  <%- include('../partials/filterbar', { fb: {
+    action: '/oquv/sillabuslar', f, scope, directions, active, hidden: { v: view }, placeholder: __('Fan nomi, kodi yoki yo‘nalish'),
+    show: { year: true, dept: true, dir: true, course: true, semester: true, lang: true, langLabel: __('Tili yetishmaydi') },
+    sorts: [['status', 'Avval to‘liq bo‘lmaganlar'], ['name', 'Nomi bo‘yicha'], ['course', 'Kurs va semestr bo‘yicha'], ['dept', 'Kafedra bo‘yicha']],
+  } }) %>
+  <div class="syl-list">
+    <% items.forEach((s) => { %>
+    <div class="syl-row <%= s.complete ? 'done' : '' %>">
+      <div class="syl-subject">
+        <a href="/katalog/fanlar/<%= s.id %>" class="syl-name"><%= s.name %></a>
+        <div class="small muted"><%= [s.code, s.direction, s.course ? __('{n}-kurs', { n: s.course }) : '', s.semester ? C.SEMESTERS[s.semester] : '', scope.many ? (s.department_short || s.department_name) : ''].filter(Boolean).join(' · ') %></div>
+        <div class="small muted"><%= s.teachers || __('o‘qituvchi biriktirilmagan') %></div>
+        <% if (s.mine && view !== 'mening') { %><span class="badge plain info" style="margin-top:4px"><%= __('mening fanim') %></span><% } %>
+      </div>
+      <% Object.entries(C.SUBJECT_DOCS).forEach(([type, label]) => { const byLang = s.docs[type] || {}; %>
+      <div class="syl-doc <%= Object.keys(byLang).length ? 'ok' : 'none' %>">
+        <div class="syl-doc-label"><%- h.icon(type === 'sillabus' ? 'list' : 'book', 14) %> <%= label %></div>
+        <div class="syl-langs">
+          <% Object.keys(C.DOC_LANGS).forEach((lg) => { const d = byLang[lg]; %>
+            <% if (d) { %>
+              <a class="lang-pill ok" href="/katalog/hujjat/<%= d.id %><%= d.file_ext === 'pdf' ? '?view=1' : '' %>" <%= d.file_ext === 'pdf' ? 'target=_blank rel=noopener' : '' %> title="<%= label %> — <%= C.DOC_LANGS[lg] %>: <%= d.file_name %> (<%= h.shortName(d.uploader_name || '') %>, <%= h.fmtDate(String(d.created_at).slice(0, 10)) %>)"><%- h.icon('check', 12) %> <%= C.DOC_LANG_SHORT[lg] %></a>
+            <% } else if (s.canUpload && year) { %>
+              <form method="post" action="/katalog/fanlar/<%= s.id %>/hujjat/<%= type %>/<%= lg %>" enctype="multipart/form-data" class="inline">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <input type="hidden" name="year_id" value="<%= year.id %>">
+                <input type="hidden" name="next" value="<%= next %>">
+                <label class="lang-pill add upload-btn" title="<%= __('Yuklash') %>: <%= label %> — <%= C.DOC_LANGS[lg] %>"><%- h.icon('upload', 12) %> <span><%= C.DOC_LANG_SHORT[lg] %></span>
+                  <input type="file" name="file" accept="<%= allowed.map((e) => '.' + e).join(',') %>" data-autoupload="<%= label %> (<%= C.DOC_LANGS[lg] %>)" data-max-mb="<%= maxMb %>" aria-label="<%= label %> — <%= C.DOC_LANGS[lg] %>">
+                </label>
+              </form>
+            <% } else { %>
+              <span class="lang-pill" title="<%= label %> — <%= C.DOC_LANGS[lg] %>: <%= __('yuklanmagan') %>"><%= C.DOC_LANG_SHORT[lg] %></span>
+            <% } %>
+          <% }) %>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+    <% }) %>
+    <% if (!items.length) { %>
+    <div class="empty"><%- h.icon(view === 'yetishmaydi' ? 'check' : 'book', 30, 'ic') %>
+      <h3><%= view === 'yetishmaydi' && !active ? __('Barcha fanlarning hujjatlari to‘liq') : (active ? __('Fan topilmadi') : (view === 'mening' ? __('Sizga biriktirilgan fan yo‘q') : __('Fanlar ro‘yxati bo‘sh'))) %></h3>
+      <p><%= view === 'mening' && !active ? __('Fanlaringiz shaxsiy ish rejadagi o‘quv yuklamadan olinadi. Avval yuklamani kiriting yoki «Barcha fanlar»dan tanlang.') : '' %></p>
+      <% if (view === 'mening' && !active) { %><a class="btn btn-primary" href="/oquv/ish-reja"><%= __('O‘quv yuklamani kiritish') %></a><% } %>
+    </div>
+    <% } %>
+  </div>
+  <div class="syl-foot small muted"><%- h.icon('lock', 13) %> <%= __('Ruxsat etilgan formatlar: {ext}, {mb} MB gacha.', { ext: allowed.join(', ').toUpperCase(), mb: maxMb }) %> <%= __('Yuklangan hujjat qayta yuklanmaydi; xato bo‘lsa, kafedra mudiri fan sahifasida o‘chiradi va shundan so‘ng to‘g‘risini yuklash mumkin.') %></div>
+</div>
+<%- include('../partials/foot') %>

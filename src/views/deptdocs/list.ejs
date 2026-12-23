@@ -1,0 +1,53 @@
+<%- include('../partials/head', { title: __('Kafedra hujjatlari') }) %>
+<%
+  const base = { q: f.q, dir: f.direction, semester: f.semester || '', lang: f.lang, dept: f.dept || '', sort: f.sort, y: f.y, cat: f.category };
+  const link = (o) => '/kafedra-hujjatlari' + h.qs(Object.assign({}, base, o));
+  const totalAll = Object.values(catCounts).reduce((a, b) => a + Number(b), 0);
+%>
+<div class="page-head">
+  <div><h1><%= __('Kafedra hujjatlari') %></h1><p class="sub"><%= __('Har bir kafedra o‘z hujjatlarini alohida yuritadi: nizom, ish reja, majlis bayonnomalari, hisobotlar, buyruqlar. Har bir hujjat o‘zbek, rus va ingliz tilidagi variantlarda saqlanadi.') %></p></div>
+  <% if (canCreate) { %><div class="actions"><a class="btn btn-primary" href="/kafedra-hujjatlari/yangi<%= f.category ? '?cat=' + f.category : '' %>"><%- h.icon('plus', 16) %> <%= __('Hujjat qo‘shish') %></a></div><% } %>
+</div>
+
+<div class="cat-chips" role="group" aria-label="<%= __('Turkum') %>">
+  <a href="<%= link({ cat: '' }) %>" class="cat-chip <%= !f.category ? 'on' : '' %>"><%= __('Barchasi') %> <span><%= totalAll %></span></a>
+  <% Object.entries(C.DEPT_DOC_CATEGORIES).forEach(([k, v]) => { if (!catCounts[k] && f.category !== k) return; %>
+  <a href="<%= link({ cat: k }) %>" class="cat-chip <%= f.category === k ? 'on' : '' %>"><%= v %> <span><%= catCounts[k] || 0 %></span></a>
+  <% }) %>
+</div>
+
+<div class="panel">
+  <%- include('../partials/filterbar', { fb: {
+    action: '/kafedra-hujjatlari', f, scope, directions, active, hidden: { cat: f.category }, placeholder: __('Nomi, raqami yoki izoh'),
+    show: { dept: true, dir: true, semester: true, lang: true, langLabel: __('Til varianti bor') },
+    sorts: [['new', 'Avval yangilari'], ['date', 'Hujjat sanasi bo‘yicha'], ['title', 'Nomi bo‘yicha'], ['category', 'Turkum bo‘yicha']],
+    extra: '<label class="fsel"><span>' + __('O‘quv yili') + '</span><select class="input select" name="y" data-autosubmit><option value="">' + __('Barcha yillar') + __('</option>') + years.map((y) => '<option value="' + y.id + '"' + (f.y === y.id ? ' selected' : '') + '>' + h.escapeHtml(y.name) + __('</option>')).join('') + '<option value="none"' + (f.y === 'none' ? ' selected' : '') + '>' + __('Yilga bog‘lanmagan') + __('</option></select></label>'),
+  } }) %>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th><%= __('Hujjat') %></th><th><%= __('Turkum') %></th><th><%= __('O‘quv yili / semestr') %></th><th><%= __('Til variantlari') %></th><th><%= __('Kiritgan') %></th></tr></thead>
+    <tbody>
+    <% items.forEach((d) => { const fl = files[d.id] || {}; %>
+    <tr>
+      <td><a href="/kafedra-hujjatlari/<%= d.id %>"><b><%= d.title %></b></a>
+        <div class="small muted"><%= [d.number ? '№ ' + d.number : '', d.doc_date ? h.fmtDate(d.doc_date) : '', d.direction, scope.many ? (d.department_short || d.department_name) : ''].filter(Boolean).join(' · ') %></div></td>
+      <td><span class="badge plain info"><%= C.DEPT_DOC_CATEGORIES[d.category] || d.category %></span></td>
+      <td class="small nowrap"><%= d.year_name || '—' %><%= d.semester ? ', ' + C.SEMESTERS[d.semester] : '' %></td>
+      <td><span class="syl-langs">
+        <% Object.keys(C.DOC_LANGS).forEach((lg) => { const x = fl[lg]; %>
+          <% if (x) { %><a class="lang-pill ok" href="/kafedra-hujjatlari/fayl/<%= x.id %><%= x.file_ext === 'pdf' ? '?view=1' : '' %>" <%= x.file_ext === 'pdf' ? 'target=_blank rel=noopener' : '' %> title="<%= C.DOC_LANGS[lg] %>: <%= x.file_name %>"><%- h.icon('check', 12) %> <%= C.DOC_LANG_SHORT[lg] %></a>
+          <% } else { %><span class="lang-pill" title="<%= C.DOC_LANGS[lg] %>: <%= __('yuklanmagan') %>"><%= C.DOC_LANG_SHORT[lg] %></span><% } %>
+        <% }) %>
+      </span></td>
+      <td class="small"><%= h.shortName(d.author_name || '') %><div class="muted"><%= h.fmtDate(String(d.created_at).slice(0, 10)) %></div></td>
+    </tr>
+    <% }) %>
+    <% if (!items.length) { %><tr><td colspan="5"><div class="empty"><%- h.icon('folder', 30, 'ic') %>
+      <h3><%= active ? __('Hech narsa topilmadi') : __('Hozircha hujjat yo‘q') %></h3>
+      <p><%= active ? __('Filtrlarni o‘zgartirib ko‘ring.') : __('Kafedra nizomi, ish rejasi yoki majlis bayonnomasidan boshlang.') %></p>
+      <% if (canCreate && !active) { %><a class="btn btn-primary" href="/kafedra-hujjatlari/yangi"><%- h.icon('plus', 16) %> <%= __('Hujjat qo‘shish') %></a><% } %>
+    </div></td></tr><% } %>
+    </tbody>
+  </table></div>
+  <%- include('../partials/pager', { page, pages }) %>
+</div>
+<%- include('../partials/foot') %>

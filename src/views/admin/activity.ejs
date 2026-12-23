@@ -1,0 +1,39 @@
+<%- include('../partials/head', { title: __('Faoliyat jurnali') }) %>
+<%
+  const DANGER = ['login_failed', 'login_blocked', 'reauth_failed'];
+  const WARN = ['password_reset', 'credentials_view', 'user_login', 'subject_doc_delete', 'calendar_delete', 'work_delete', 'subject_delete', 'user_reject'];
+  const tone = (a) => DANGER.includes(a) ? 'bad' : WARN.includes(a) ? 'warn' : (a === 'login' || a === 'logout') ? 'info' : 'plain';
+  const link = (o) => '/boshqaruv/jurnal' + h.qs({ q, g }, o);
+%>
+<div class="page-head"><div><h1><%= __('Faoliyat jurnali') %></h1><p class="sub"><%= __('Tizimga kirishlar, muvaffaqiyatsiz urinishlar, parollar bilan bog‘liq amallar, ma’lumot o‘zgarishlari va yuklab olishlar qayd etiladi.') %></p></div></div>
+
+<div class="panel mb">
+  <div class="stats">
+    <div class="stat"><div class="k"><%= __('Oxirgi 24 soatda muvaffaqiyatsiz urinishlar') %></div><div class="v" style="color:<%= alerts.failed ? 'var(--anor)' : 'inherit' %>"><%= alerts.failed %></div></div>
+    <div class="stat"><div class="k"><%= __('Bloklangan urinishlar') %></div><div class="v" style="color:<%= alerts.blocked ? 'var(--anor)' : 'inherit' %>"><%= alerts.blocked %></div></div>
+    <div class="stat"><div class="k"><%= __('Kirish ma’lumotlari ko‘rilgan') %></div><div class="v"><%= alerts.cred %></div></div>
+    <div class="stat"><div class="k"><%= __('Topilgan yozuvlar') %></div><div class="v"><%= total %></div></div>
+  </div>
+</div>
+
+<div class="panel">
+  <form class="filters" method="get">
+    <div class="search"><%- h.icon('search', 16) %><input class="input" type="search" name="q" value="<%= q %>" placeholder="<%= __('Foydalanuvchi, amal, tavsif yoki IP') %>"></div>
+    <input type="hidden" name="g" value="<%= g %>">
+    <div class="seg" role="group" aria-label="<%= __('Turi bo‘yicha') %>">
+      <a href="<%= link({ g: '' }) %>" class="<%= !g ? 'on' : '' %>"><%= __('Barchasi') %></a>
+      <% Object.entries(groups).forEach(([k, v]) => { %><a href="<%= link({ g: k }) %>" class="<%= g === k ? 'on' : '' %>"><%= v.label %></a><% }) %>
+    </div>
+  </form>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th><%= __('Vaqt') %></th><th><%= __('Foydalanuvchi') %></th><th><%= __('Amal') %></th><th><%= __('Tavsif') %></th><th><%= __('IP') %></th></tr></thead>
+    <tbody>
+    <% items.forEach((a) => { %>
+    <tr class="<%= tone(a.action) === 'bad' ? 'row-alert' : '' %>"><td class="nowrap small"><%= h.fmtDateTime(a.created_at) %></td><td><%= a.full_name ? h.shortName(a.full_name) : '—' %></td><td><span class="badge <%= tone(a.action) %>" title="<%= a.action %>"><%= C.LOG_ACTIONS[a.action] || a.action %></span></td><td><%= a.description %></td><td class="small muted mono"><%= a.ip || '' %></td></tr>
+    <% }) %>
+    <% if (!items.length) { %><tr><td colspan="5" class="muted"><%= __('Yozuvlar yo‘q.') %></td></tr><% } %>
+    </tbody>
+  </table></div>
+  <%- include('../partials/pager', { page, pages }) %>
+</div>
+<%- include('../partials/foot') %>

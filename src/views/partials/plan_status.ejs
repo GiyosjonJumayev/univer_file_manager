@@ -1,0 +1,7 @@
+<% const s = (plan && plan.status) || 'draft'; %>
+<div class="steps">
+  <span class="st on"><i>1</i> <%= __('Qoralama') %></span><span class="sep"></span>
+  <span class="st <%= s === 'submitted' || s === 'approved' ? 'on' : s === 'returned' ? 'ret' : '' %>"><i>2</i> <%= s === 'returned' ? 'Qaytarilgan' : __('Yuborilgan') %></span><span class="sep"></span>
+  <span class="st <%= s === 'approved' ? 'on' : '' %>"><i>3</i> <%= __('Tasdiqlangan') %></span>
+</div>
+<% if (plan && plan.review_comment) { %><p class="small muted mt" style="margin-bottom:0"><%= __('Mudir izohi: {0}', { 0: plan.review_comment }) %></p><% } %>

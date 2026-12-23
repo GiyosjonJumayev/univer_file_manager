@@ -1,0 +1,51 @@
+<%- include('../partials/head', { title: __('Foydalanuvchilar') }) %>
+<div class="page-head">
+  <div><h1><%= __('Foydalanuvchilar') %></h1><p class="sub"><%= role.admin ? 'Administrator, kafedra mudirlari, o‘qituvchilar va o‘quv bo‘limi xodimlari. Ro‘yxatdan o‘tish arizalari shu yerda tasdiqlanadi.' : __('Kafedrangiz o‘qituvchilari va ro‘yxatdan o‘tish arizalari.') %></p></div>
+  <div class="actions">
+    <% if (tempCount) { %><a class="btn" href="/boshqaruv/kirish-varaqalari" target="_blank" rel="noopener" title="<%= __('Vaqtinchalik paroli bor foydalanuvchilar uchun kesib beriladigan varaqalar') %>"><%- h.icon('download', 16) %> <%= __('Kirish varaqalari ({0})', { 0: tempCount }) %></a><% } %>
+    <a class="btn" href="/boshqaruv/foydalanuvchilar/import"><%- h.icon('excel', 16) %> <%= __('Excel’dan qo‘shish') %></a>
+    <a class="btn btn-primary" href="/boshqaruv/foydalanuvchilar/yangi"><%- h.icon('plus', 16) %> <%= __('Foydalanuvchi qo‘shish') %></a></div>
+</div>
+<% if (pendingCount && filters.status !== 'pending') { %>
+<div class="callout warn mb"><%- h.icon('userplus', 18) %><div><b><%= __('{0} ta ariza', { 0: pendingCount }) %></b> <%= __('tasdiqlashni kutmoqda.') %> <a href="?status=pending"><%= __('Faqat arizalarni ko‘rsatish') %></a></div></div>
+<% } %>
+<div class="panel">
+  <form class="filters" method="get">
+    <div class="search"><%- h.icon('search', 16) %><input class="input" type="search" name="q" value="<%= filters.q %>" placeholder="<%= __('F.I.Sh. yoki login') %>"></div>
+    <select name="role" class="input select" data-autosubmit><option value=""><%= __('Barcha rollar') %></option><% Object.entries(C.ROLES).forEach(([v, l]) => { %><option value="<%= v %>" <%= filters.role === v ? 'selected' : '' %>><%= l %></option><% }) %></select>
+    <select name="status" class="input select" data-autosubmit><option value=""><%= __('Har qanday holat') %></option><% [['active','Faol'],['pending','Ariza (tasdiq kutmoqda)'],['blocked','Bloklangan']].forEach(([v, l]) => { %><option value="<%= v %>" <%= filters.status === v ? 'selected' : '' %>><%= l %></option><% }) %></select>
+    <% if (role.admin) { %><select name="dept" class="input select" data-autosubmit><option value=""><%= __('Barcha kafedralar') %></option><% departments.forEach((d) => { %><option value="<%= d.id %>" <%= String(filters.dept) === String(d.id) ? 'selected' : '' %>><%= d.name %></option><% }) %></select><% } %>
+  </form>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th><%= __('F.I.Sh.') %></th><th><%= __('Login') %></th><th><%= __('Parol') %></th><th><%= __('Rol') %></th><th><%= __('Kafedra') %></th><th><%= __('Holat') %></th><th><%= __('Oxirgi kirish') %></th><th></th></tr></thead>
+      <tbody>
+      <% users.forEach((u) => { %>
+      <tr class="<%= u.status === 'pending' ? 'pending-row' : '' %>">
+        <td><div class="person"><span class="avatar"><%= h.initials(u.full_name) %></span><span><b><%= u.full_name %></b><span><%= u.position %><%= u.email ? (u.position ? ', ' : '') + u.email : '' %></span></span></div></td>
+        <td><code class="login-code"><%= u.username %></code></td>
+        <td class="small"><% if (u.status === 'pending') { %><span class="muted">—</span><% } else if (u.has_temp) { %><% if (u.editable && u.id !== user.id) { %><a class="pw-state temp" href="/boshqaruv/foydalanuvchilar/<%= u.id %>/kirish" title="<%= __('Ko‘rish') %>"><%- h.icon('eye', 13) %> <%= __('Vaqtinchalik') %></a><% } else { %><span class="pw-state temp"><%= __('Vaqtinchalik') %></span><% } %><% } else { %><span class="pw-state own" title="<%= __('Foydalanuvchi parolni o‘zi o‘rnatgan — shifrlangan, hech kim ko‘ra olmaydi') %>"><%- h.icon('lock', 12) %> <%= __('O‘zi o‘rnatgan') %></span><% } %></td>
+        <td><% if (u.role === 'admin') { %><span class="badge bad"><%= __('Administrator') %></span><% } else if (u.role === 'mudir') { %><span class="badge info"><%= __('Kafedra mudiri') %></span><% } else if (u.role === 'oquv') { %><span class="badge warn"><%= __('O‘quv bo‘limi') %></span><% } else { %><span class="badge"><%= __('O‘qituvchi') %></span><% } %></td>
+        <td class="small" title="<%= u.department_name || '' %>"><%= u.department_short || u.department_name || '—' %></td>
+        <td><% if (u.status === 'active') { %><span class="badge good"><%= __('Faol') %></span><% } else if (u.status === 'pending') { %><span class="badge warn"><%= __('Ariza') %></span><% } else { %><span class="badge"><%= __('Bloklangan') %></span><% } %></td>
+        <td class="small muted"><%= u.status === 'pending' ? __('ariza:') + ' ' + h.fmtDateTime(u.created_at) : (h.fmtDateTime(u.last_login) || __('hali kirmagan')) %></td>
+        <td class="row-actions">
+          <% if (u.status === 'pending') { %>
+          <form method="post" action="/boshqaruv/foydalanuvchilar/<%= u.id %>/ariza" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="decision" value="approve"><button class="btn btn-xs btn-good" type="submit"><%- h.icon('check', 13) %> <%= __('Tasdiqlash') %></button></form>
+          <form method="post" action="/boshqaruv/foydalanuvchilar/<%= u.id %>/ariza" class="inline" data-confirm="<%= __('{0} arizasini rad etasizmi? Ariza o‘chiriladi.', { 0: u.full_name }) %>"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="decision" value="reject"><button class="btn btn-xs btn-ghost btn-danger" type="submit"><%= __('Rad etish') %></button></form>
+          <% } else if (u.editable) { %>
+          <% if (u.id !== user.id) { %>
+          <a class="btn btn-xs btn-soft" href="/boshqaruv/foydalanuvchilar/<%= u.id %>/kirish" title="<%= __('Login va parol') %>"><%- h.icon('lock', 13) %> <%= __('Kirish') %></a>
+          <form method="post" action="/boshqaruv/foydalanuvchilar/<%= u.id %>/parol-tiklash" class="inline" data-confirm="<%= __('{0} uchun yangi vaqtinchalik parol yaratilsinmi? Eski parol ishlamay qoladi va uning barcha seanslari yopiladi.', { 0: u.full_name }) %>"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-xs" type="submit" title="<%= __('Parolni tiklash') %>"><%- h.icon('refresh', 13) %> <%= __('Tiklash') %></button></form>
+          <% } %>
+          <a class="btn btn-xs btn-ghost" href="/boshqaruv/foydalanuvchilar/<%= u.id %>" title="<%= __('Tahrirlash') %>" aria-label="<%= __('Tahrirlash') %>"><%- h.icon('edit', 13) %></a>
+          <% } %>
+        </td>
+      </tr>
+      <% }) %>
+      <% if (!users.length) { %><tr><td colspan="8" class="muted"><%= __('Foydalanuvchi topilmadi.') %></td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<%- include('../partials/foot') %>

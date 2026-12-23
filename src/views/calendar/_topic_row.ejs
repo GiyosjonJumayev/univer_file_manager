@@ -1,0 +1,13 @@
+<% /* t: mavzu (yoki bo'sh), i: indeks yoki "__i__" */ %>
+<div class="trow">
+  <% if (t.id) { %><input type="hidden" name="topics[<%= i %>][id]" value="<%= t.id %>"><input type="hidden" name="topics[<%= i %>][del]" value=""><% } %>
+  <div><input class="input num" type="number" min="1" name="topics[<%= i %>][ord]" value="<%= t.ord || '' %>" aria-label="<%= __('Tartib raqami') %>"></div>
+  <div class="stack">
+    <input class="input" name="topics[<%= i %>][title]" value="<%= t.title || '' %>" maxlength="500" placeholder="<%= __('Mavzu nomi') %>" aria-label="<%= __('Mavzu nomi') %>">
+    <textarea class="input textarea" rows="2" name="topics[<%= i %>][content]" placeholder="<%= __('Mavzu mazmuni (ixtiyoriy)') %>" aria-label="<%= __('Mavzu mazmuni') %>"><%= t.content || '' %></textarea>
+  </div>
+  <div><input class="input num" type="number" min="0" max="100" name="topics[<%= i %>][plan_hours]" value="<%= t.plan_hours ?? 2 %>" aria-label="<%= __('Reja bo‘yicha soat') %>"></div>
+  <div><input class="input num" type="number" min="0" max="100" name="topics[<%= i %>][fact_hours]" value="<%= t.fact_hours ?? '' %>" aria-label="<%= __('Amalda soat') %>"></div>
+  <div><input class="input" type="date" name="topics[<%= i %>][fact_date]" value="<%= t.fact_date || '' %>" aria-label="<%= __('O‘tilgan sana') %>"></div>
+  <div><button type="button" class="btn btn-xs btn-ghost btn-danger rm" data-remove title="<%= __('Mavzuni o‘chirish') %>"><%- h.icon('trash', 15) %></button></div>
+</div>

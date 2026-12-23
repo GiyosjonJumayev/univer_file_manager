@@ -1,0 +1,77 @@
+[
+ {
+  "title": "Kirish. Maʼlumotlar bazasini boshqarish tizimining turlari va ularni yaxlitligini taʼminlash",
+  "content": "Maʼlumotlar modellari, maʼlumotlar bazasi modellari, MBBT turlari, maʼlumotlar bazasi yaxlitligi, konfidensialligi, foydalanuvchanligi.",
+  "hours": 2
+ },
+ {
+  "title": "Kirish. Maʼlumotlar bazasini boshqarish tizimining turlari va ularni yaxlitligini taʼminlash",
+  "content": "Maʼlumotlar modellari, maʼlumotlar bazasi modellari, MBBT turlari, maʼlumotlar bazasi yaxlitligi, konfidensialligi, foydalanuvchanligi.",
+  "hours": 2
+ },
+ {
+  "title": "Maʼlumotlar bazasida axborot xavfsizligini taʼminlash usullari va mexanizmlari",
+  "content": "Maʼlumotlar bazasi xavfsizligini taʼminlash usullari, vositalari va mexanizmlarining asosiy tavsiflari, maʼlumotlar bazasini boshqarish tizimining turlari va ularni yaxlitligini taʼminlash, axborot xavfsizligining texnologik aspektlari, maʼlumotlar bazasi xavfsizligi tillari.",
+  "hours": 2
+ },
+ {
+  "title": "Maʼlumotlar bazasini himoyalash va foydalanishlarni cheklashning xavfsizlik modellari",
+  "content": "Maʼlumotlar bazasining xavfsizlik modellari, maʼlumotlar bazasida xavfsizlikni taʼminlashning diskreatsion modeli, maʼlumotlar bazasida foydalanishlarni mandatli modeli asosida tashkil qilish, maʼlumotlar bazasida foydalanishlarni rollar asosida cheklashni tashkil qilish, foydalanuvchilarning avtorizatsiyalangan rollarini maʼmurlash, rollar shajarasini maʼmurlash. Foydalanuvchilar darajasida himoyalangan maʼlumotlar bazasini administratsiyalash.",
+  "hours": 2
+ },
+ {
+  "title": "Maʼlumotlar bazasida maʼlumotlarni himoyalashning rolli modeli",
+  "content": "Rolli modelning asosiy qo‘llanilish sohalari, ko‘p foydalanuvchili avtomatlashtirilgan axborot tizimlarida rolli modelni qo‘llash, adminstratsiyalash parametrlarini joriy qilish.",
+  "hours": 2
+ },
+ {
+  "title": "Taqsimlangan maʼlumotlar bazasi xavfsizligini taʼminlash konsepsiyami",
+  "content": "Arxiv maʼlumotlar bazasi tizimida axborot xavfsizligini taʼminlash konsepsiyasi, ularni yaratish va ishlash prinsiplari, markazlashgan ko‘p foydalanuvchilik avtomatlashtirilgan axborot tizimining maʼlumotlar bazasi xavfsizligini taʼminlash. Maʼlumotlarni obyekt li bog‘lash texnologiyasi.",
+  "hours": 2
+ },
+ {
+  "title": "MB xavfsizlik modellari",
+  "content": "Bell-LaPadula modeli va MB maxfiyligi. Biba modeli va MB yaxlitligi. Clark-Wilson modeli va tranzaksiyalar xavfsizligi. Harrison-Ruzzo-Ullman modeli va huquqlar boshqaruvi. MAC, DAC va RBAC modellarining taqqoslanishi.",
+  "hours": 2
+ },
+ {
+  "title": "Maʼlumotlar bazasi boshqarish tizimini himoyalashda parollar siyosatidan foydalanish",
+  "content": "Identifikatsiya, autentifikatsiya, avtorizatsiya va maʼmurlash jarayonlari, autentifikatsiyalash usullari, parollar siyosati, bir martalik va ko‘p martalik parollar.",
+  "hours": 2
+ },
+ {
+  "title": "Maʼlumotlar bazasi boshqarish tizimida xavfsizlik auditi",
+  "content": "Maʼlumotlar bazasi fayllarini himoyalash. Maʼlumotlar bazasida himoyalash parolini o‘rnatish va o‘chirish. Maʼlumotlar bazasini boshqarish tizimlarida xavfsizlik auditini o‘tkazish xususiyatlari.",
+  "hours": 2
+ },
+ {
+  "title": "Maʼlumotlar bazasi boshqarish tizimida zaxirali nusxalash va qayta tiklash",
+  "content": "Maʼlumotlar bazasini qayta tiklash, qayta tiklash texnologiyasining asosiy turlari. Maʼlumotlar bazasida zahirali nusxa olishning asosiy turlari. Maʼlumotlar bazasini boshqarishning zamonaviy tizimlarida replikalarni sinxronizatsiyalash jarayoni. Differensial va inkremental zaxira. Disaster Recovery Plan (DRP) MB uchun.",
+  "hours": 2
+ },
+ {
+  "title": "Maʼlumotlar bazasida xavfsizlik qism tizimi arxitekturasi, standartlari va spetsifikatsiyalari",
+  "content": "Maʼlumotlar bazasida xavfsizlik qism tizimi arxitekturasi va ishlash prinsiplarini ishlab chiqish. Maʼlumotlar bazasida axborot xavfsizligini taʼminlash sohasi standartlari va texnik spetsifikatsiyalari. Maʼlumotlar bazasini boshqarish tizimlarini himoyalash profillari. Maʼlumotlar bazasini ishonchli loyihalash va boshqarish.",
+  "hours": 2
+ },
+ {
+  "title": "Maxsus MB texnologiyalarida xavfsizlik.",
+  "content": "Relatsion MB xavfsizligi (MySQL, PostgreSQL, Oracle). NoSQL MB xavfsizligi (MongoDB, Cassandra, Redis). Bulutli MB xavfsizligi (AWS RDS, Azure SQL, Google Cloud DB). Big Data MB xavfsizligi (Hadoop, Spark). IoT qurilmalarida MB xavfsizligi.",
+  "hours": 2
+ },
+ {
+  "title": "Kriptografiya va MB xavfsizligi (I)",
+  "content": "MBda ma’lumotlarni shifrlash usullari. Simmetrik shifrlash algoritmlarining qo‘llanilishi. Assimetrik shifrlash algoritmlarining qo‘llanilishi. MBda xesh funksiyalari orqali yaxlitlikni ta’minlash. Elektron imzo va MB foydalanuvchilarini tekshirish.",
+  "hours": 2
+ },
+ {
+  "title": "Kriptografiya va MB xavfsizligi (II)",
+  "content": "Kalitlarni boshqarish tizimlari va MB xavfsizligi. Transport qatlamida ma’lumotlarni shifrlash (TLS/SSL). MB fayllarini va diskni shifrlash texnologiyalari. Kriptografik protokollar va ularning MBda qo‘llanilishi. Shifrlashning amaliy dasturlarda qo‘llanilishi.",
+  "hours": 2
+ },
+ {
+  "title": "Standartlar va qonunchilik. Kelajak yo‘nalishlari",
+  "content": "ISO/IEC 27001 standarti va MB xavfsizligi. NIST kiberxavfsizlik ramkasi va MB. GDPR qonuni va MB ma’lumotlarini himoyalash. Blockchain texnologiyasi va MB xavfsizligi. Kvant kriptografiya va MB kelajagi. Zero Trust modeli va MBga tatbiqi.",
+  "hours": 2
+ }
+]
